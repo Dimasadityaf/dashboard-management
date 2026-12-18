@@ -223,9 +223,9 @@
 2. Buat `src/shared/utils/dateHelpers.test.ts` untuk `formatDate` dan `getMonthLabel` saja.
 
 **Acceptance criteria:**
-- [ ] `getMonthLabel('2026-11')` → `"Nov 26"`; `getMonthLabel('2026-12')` → `"Des 26"`.
-- [ ] `formatDate` menghasilkan tanggal yang terbaca.
-- [ ] Tes `dateHelpers` lolos.
+- [x] `getMonthLabel('2026-11')` → `"Nov 26"`; `getMonthLabel('2026-12')` → `"Des 26"`.
+- [x] `formatDate` menghasilkan tanggal yang terbaca.
+- [x] Tes `dateHelpers` lolos.
 
 **Bergantung pada:** T03
 **Ukuran:** S
