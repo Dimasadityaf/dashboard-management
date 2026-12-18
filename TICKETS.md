@@ -320,9 +320,9 @@
 2. Buat `src/features/dashboard/hooks/useProjectsSummary.ts` — subscribe `projectsSummary`.
 
 **Acceptance criteria:**
-- [ ] Kedua hook mengembalikan data dari `dashboardStore`.
-- [ ] Tidak ada logika bisnis baru di hook.
-- [ ] `tsc --noEmit` lolos.
+- [x] Kedua hook mengembalikan data dari `dashboardStore`.
+- [x] Tidak ada logika bisnis baru di hook.
+- [x] `tsc --noEmit` lolos.
 
 **Bergantung pada:** T15
 **Ukuran:** S
