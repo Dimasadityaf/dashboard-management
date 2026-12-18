@@ -95,9 +95,9 @@
 2. Verifikasi koneksi dengan query ringan `SELECT 1` saat pengembangan (hapus setelah terverifikasi).
 
 **Acceptance criteria:**
-- [ ] `src/db/connection.ts` mengekspor koneksi `sqlite:flowspace.db`.
-- [ ] Aplikasi berjalan tanpa error saat memuat database.
-- [ ] Tidak memakai `invoke`.
+- [x] `src/db/connection.ts` mengekspor koneksi `sqlite:flowspace.db`.
+- [x] Aplikasi berjalan tanpa error saat memuat database.
+- [x] Tidak memakai `invoke`.
 
 **Bergantung pada:** T04
 **Ukuran:** S
