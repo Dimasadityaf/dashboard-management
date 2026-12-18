@@ -241,9 +241,9 @@
 2. Buat `src/shared/constants/colors.ts` — palette warna proyek dari PRD.
 
 **Acceptance criteria:**
-- [ ] Daftar kategori sesuai PRD.
-- [ ] Palette warna proyek tersedia dan diekspor.
-- [ ] `tsc --noEmit` lolos.
+- [x] Daftar kategori sesuai PRD.
+- [x] Palette warna proyek tersedia dan diekspor.
+- [x] `tsc --noEmit` lolos.
 
 **Bergantung pada:** T03
 **Ukuran:** S
