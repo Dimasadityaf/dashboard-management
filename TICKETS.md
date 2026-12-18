@@ -16,9 +16,9 @@
 4. Jalankan `npm run tauri dev`.
 
 **Acceptance criteria:**
-- [ ] Jendela Tauri terbuka menampilkan halaman kosong/default.
-- [ ] `npm run tauri dev` selesai tanpa error.
-- [ ] Versi paket scaffold tidak diubah/diturunkan.
+- [x] Jendela Tauri terbuka menampilkan halaman kosong/default.
+- [x] `npm run tauri dev` selesai tanpa error.
+- [x] Versi paket scaffold tidak diubah/diturunkan.
 
 **Bergantung pada:** tidak ada
 **Ukuran:** S
