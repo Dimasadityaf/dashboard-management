@@ -36,9 +36,9 @@
 4. Pastikan paket yang ditambahkan di tiket ini tercatat dengan versi persis (tanpa `^`) di `package.json`; paket bawaan scaffold tidak diubah.
 
 **Acceptance criteria:**
-- [ ] Semua paket MVP ada di `package.json`; paket yang ditambahkan di tiket ini berversi persis.
-- [ ] Tidak ada paket post-MVP terpasang.
-- [ ] `npm install` bersih tanpa error.
+- [x] Semua paket MVP ada di `package.json`; paket yang ditambahkan di tiket ini berversi persis.
+- [x] Tidak ada paket post-MVP terpasang.
+- [x] `npm install` bersih tanpa error.
 
 **Bergantung pada:** T01
 **Ukuran:** S
