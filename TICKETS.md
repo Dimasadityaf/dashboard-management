@@ -281,9 +281,9 @@
 3. Hanya preferensi UI yang dipersist, bukan data.
 
 **Acceptance criteria:**
-- [ ] `isCollapsed` bertahan setelah aplikasi ditutup dan dibuka lagi.
-- [ ] `toggleSidebar` mengubah state.
-- [ ] Data dashboard tidak ikut dipersist.
+- [x] `isCollapsed` bertahan setelah aplikasi ditutup dan dibuka lagi.
+- [x] `toggleSidebar` mengubah state.
+- [x] Data dashboard tidak ikut dipersist.
 
 **Bergantung pada:** T03
 **Ukuran:** S
