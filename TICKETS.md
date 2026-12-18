@@ -140,9 +140,9 @@
 3. Buat `src/features/dashboard/types.ts` — `ProjectWithStats`, `CashflowPoint`, `DashboardMetrics` (persis SPEC Bagian 3.6).
 
 **Acceptance criteria:**
-- [ ] Ketiga file tipe ada dan diekspor.
-- [ ] `ProjectWithStats`, `CashflowPoint`, `DashboardMetrics` sesuai SPEC 3.6.
-- [ ] `tsc --noEmit` lolos untuk file tipe.
+- [x] Ketiga file tipe ada dan diekspor.
+- [x] `ProjectWithStats`, `CashflowPoint`, `DashboardMetrics` sesuai SPEC 3.6.
+- [x] `tsc --noEmit` lolos untuk file tipe.
 
 **Bergantung pada:** T03
 **Ukuran:** S
