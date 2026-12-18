@@ -184,11 +184,11 @@
 6. Untuk `getCashflowData()`, isi `CashflowPoint.label` dengan `getMonthLabel(month)` dari `src/shared/utils/dateHelpers.ts`.
 
 **Acceptance criteria:**
-- [ ] Tiga fungsi mengembalikan data dari SQLite.
-- [ ] Field camelCase (`totalBudget`, `budgetUsed`, `taskTotal`, `taskDone`) terisi.
-- [ ] `label` pada `CashflowPoint` terisi dari `getMonthLabel`.
-- [ ] Tidak ada SQL baru di file ini.
-- [ ] Tidak memakai `invoke`.
+- [x] Tiga fungsi mengembalikan data dari SQLite.
+- [x] Field camelCase (`totalBudget`, `budgetUsed`, `taskTotal`, `taskDone`) terisi.
+- [x] `label` pada `CashflowPoint` terisi dari `getMonthLabel`.
+- [x] Tidak ada SQL baru di file ini.
+- [x] Tidak memakai `invoke`.
 
 **Bergantung pada:** T07, T08, T11
 **Ukuran:** S
