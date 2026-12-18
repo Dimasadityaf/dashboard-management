@@ -1,0 +1,39 @@
+export const projectQueries = {
+  getAll: "SELECT * FROM projects ORDER BY created_at DESC",
+
+  getMetrics: `
+    SELECT
+      (SELECT COUNT(*) FROM projects WHERE status = 'aktif') AS activeProjects,
+      (SELECT COUNT(*) FROM tasks WHERE status != 'done') AS openTasks,
+      (SELECT COALESCE(SUM(amount), 0)
+       FROM transactions
+       WHERE type = 'pengeluaran'
+         AND strftime('%Y-%m', date) = strftime('%Y-%m', 'now')) AS expenseThisMonth,
+      (SELECT COALESCE(SUM(amount), 0)
+       FROM transactions
+       WHERE type = 'pemasukan'
+         AND strftime('%Y-%m', date) = strftime('%Y-%m', 'now')) AS incomeThisMonth
+  `,
+
+  getProjectsSummary: `
+    SELECT
+      p.id,
+      p.name,
+      p.deadline,
+      p.status,
+      p.total_budget,
+      p.color,
+      COALESCE((
+        SELECT ROUND(100.0 * SUM(CASE WHEN status = 'done' THEN 1 ELSE 0 END) / COUNT(*))
+        FROM tasks WHERE project_id = p.id
+      ), 0) AS progress,
+      COALESCE((
+        SELECT SUM(amount) FROM transactions
+        WHERE project_id = p.id AND type = 'pengeluaran'
+      ), 0) AS budget_used,
+      COALESCE((SELECT COUNT(*) FROM tasks WHERE project_id = p.id), 0) AS task_total,
+      COALESCE((SELECT COUNT(*) FROM tasks WHERE project_id = p.id AND status = 'done'), 0) AS task_done
+    FROM projects p
+    ORDER BY CASE p.status WHEN 'aktif' THEN 0 ELSE 1 END, p.deadline ASC
+  `,
+};

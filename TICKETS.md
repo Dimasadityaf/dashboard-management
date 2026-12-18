@@ -160,11 +160,11 @@
 4. Salin SQL dari SPEC Bagian 4: 4.1 digabung menjadi satu query `getMetrics()` yang mengembalikan `activeProjects`, `openTasks`, `expenseThisMonth`, `incomeThisMonth`; 4.2 subquery (tanpa fan-out), 4.3 recursive CTE, `ORDER BY CASE p.status WHEN 'aktif' THEN 0 ELSE 1 END, p.deadline ASC`.
 
 **Acceptance criteria:**
-- [ ] Semua query SPEC Bagian 4 tersedia sebagai konstanta.
-- [ ] `getMetrics()` adalah satu query gabungan yang mengembalikan `activeProjects`, `openTasks`, `expenseThisMonth`, `incomeThisMonth`.
-- [ ] Query 4.2 memakai subquery dan tidak menghasilkan fan-out.
-- [ ] Query 4.3 memakai recursive CTE tepat 6 bulan.
-- [ ] Tidak ada SQL inline di komponen.
+- [x] Semua query SPEC Bagian 4 tersedia sebagai konstanta.
+- [x] `getMetrics()` adalah satu query gabungan yang mengembalikan `activeProjects`, `openTasks`, `expenseThisMonth`, `incomeThisMonth`.
+- [x] Query 4.2 memakai subquery dan tidak menghasilkan fan-out.
+- [x] Query 4.3 memakai recursive CTE tepat 6 bulan.
+- [x] Tidak ada SQL inline di komponen.
 
 **Bergantung pada:** T06
 **Ukuran:** M
