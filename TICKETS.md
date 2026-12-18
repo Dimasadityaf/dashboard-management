@@ -77,9 +77,9 @@
 3. Daftarkan plugin sql di `src-tauri/src/lib.rs` (`tauri_plugin_sql::Builder::default()`).
 
 **Acceptance criteria:**
-- [ ] `default.json` memuat kedua izin `sql:default` dan `sql:allow-execute`.
-- [ ] `Cargo.toml` memuat `tauri-plugin-sql` dengan feature `sqlite`.
-- [ ] `npm run tauri dev` tetap berjalan setelah perubahan.
+- [x] `default.json` memuat kedua izin `sql:default` dan `sql:allow-execute`.
+- [x] `Cargo.toml` memuat `tauri-plugin-sql` dengan feature `sqlite`.
+- [x] `npm run tauri dev` tetap berjalan setelah perubahan.
 
 **Bergantung pada:** T03
 **Ukuran:** S
