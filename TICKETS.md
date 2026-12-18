@@ -120,10 +120,10 @@
 4. Daftarkan ketiga migrasi lewat `add_migrations` di `src-tauri/src/lib.rs`.
 
 **Acceptance criteria:**
-- [ ] Tiga file migrasi ada dan terdaftar di `lib.rs`.
-- [ ] Seed memakai tanggal relatif dan tidak ada transaksi bulan berjalan di masa depan.
-- [ ] Tidak ada tabel `__migrations` buatan sendiri.
-- [ ] `npm run tauri dev` menjalankan migrasi tanpa error.
+- [x] Tiga file migrasi ada dan terdaftar di `lib.rs`.
+- [x] Seed memakai tanggal relatif dan tidak ada transaksi bulan berjalan di masa depan.
+- [x] Tidak ada tabel `__migrations` buatan sendiri.
+- [x] `npm run tauri dev` menjalankan migrasi tanpa error.
 
 **Bergantung pada:** T05
 **Ukuran:** M
