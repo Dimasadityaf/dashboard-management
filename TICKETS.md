@@ -340,10 +340,10 @@
 4. Update `src/app/App.tsx` dan `src/app/main.tsx` minimal: React Router + provider dari `providers.tsx` merender routes.
 
 **Acceptance criteria:**
-- [ ] Aplikasi memakai React Router v6.
-- [ ] Route `/` dan empat route placeholder terdaftar.
-- [ ] Halaman Dashboard kosong tampil tanpa error saat aplikasi dijalankan.
-- [ ] Tidak ada error saat navigasi.
+- [x] Aplikasi memakai React Router v6.
+- [x] Route `/` dan empat route placeholder terdaftar.
+- [x] Halaman Dashboard kosong tampil tanpa error saat aplikasi dijalankan.
+- [x] Tidak ada error saat navigasi.
 
 **Bergantung pada:** T14, T16
 **Ukuran:** S
@@ -362,11 +362,11 @@
 5. Tambahkan `Sidebar` ke halaman Dashboard (`src/features/dashboard/DashboardPage.tsx`).
 
 **Acceptance criteria:**
-- [ ] Lebar berubah 280px ↔ 72px saat toggle.
-- [ ] 5 item navigasi tampil dan bisa diklik.
-- [ ] Item aktif ter-highlight.
-- [ ] State collapse bertahan setelah restart.
-- [ ] `Sidebar` tampil di halaman Dashboard.
+- [x] Lebar berubah 280px ↔ 72px saat toggle.
+- [x] 5 item navigasi tampil dan bisa diklik.
+- [x] Item aktif ter-highlight.
+- [x] State collapse bertahan setelah restart.
+- [x] `Sidebar` tampil di halaman Dashboard.
 
 **Bergantung pada:** T13, T14, T22a
 **Ukuran:** M
@@ -383,10 +383,10 @@
 3. Tambahkan `MetricCard` ke halaman Dashboard (`src/features/dashboard/DashboardPage.tsx`).
 
 **Acceptance criteria:**
-- [ ] Props sesuai SPEC 3.2.
-- [ ] Nilai uang memakai `formatRupiah()`.
-- [ ] Tampil rapi di grid 4 kolom.
-- [ ] `MetricCard` tampil di halaman Dashboard.
+- [x] Props sesuai SPEC 3.2.
+- [x] Nilai uang memakai `formatRupiah()`.
+- [x] Tampil rapi di grid 4 kolom.
+- [x] `MetricCard` tampil di halaman Dashboard.
 
 **Bergantung pada:** T10, T13, T22a
 **Ukuran:** S
@@ -403,10 +403,10 @@
 3. Tambahkan `ProjectCard` ke halaman Dashboard (`src/features/dashboard/DashboardPage.tsx`).
 
 **Acceptance criteria:**
-- [ ] Semua field SPEC 3.3 tampil.
-- [ ] Progress dan budget memakai data dari `ProjectWithStats`.
-- [ ] Badge status memakai `Badge`.
-- [ ] `ProjectCard` tampil di halaman Dashboard.
+- [x] Semua field SPEC 3.3 tampil.
+- [x] Progress dan budget memakai data dari `ProjectWithStats`.
+- [x] Badge status memakai `Badge`.
+- [x] `ProjectCard` tampil di halaman Dashboard.
 
 **Bergantung pada:** T07, T10, T11, T13, T22a
 **Ukuran:** S
@@ -424,10 +424,10 @@
 4. Tambahkan `ProjectCardList` ke halaman Dashboard (`src/features/dashboard/DashboardPage.tsx`).
 
 **Acceptance criteria:**
-- [ ] Semua proyek dari store tampil.
-- [ ] Urutan sesuai query (aktif dulu, lalu deadline).
-- [ ] State kosong/loading ditangani.
-- [ ] `ProjectCardList` tampil di halaman Dashboard.
+- [x] Semua proyek dari store tampil.
+- [x] Urutan sesuai query (aktif dulu, lalu deadline).
+- [x] State kosong/loading ditangani.
+- [x] `ProjectCardList` tampil di halaman Dashboard.
 
 **Bergantung pada:** T16, T19, T22a
 **Ukuran:** S
@@ -445,11 +445,11 @@
 4. Tambahkan `CashflowChart` ke halaman Dashboard (`src/features/dashboard/DashboardPage.tsx`).
 
 **Acceptance criteria:**
-- [ ] Grafik tampil dengan 6 titik bulan.
-- [ ] Label bulan berformat Indonesia (mis. "Nov 26").
-- [ ] Tooltip menampilkan pemasukan dan pengeluaran.
-- [ ] Legend bisa menyembunyikan/menampilkan seri.
-- [ ] `CashflowChart` tampil di halaman Dashboard.
+- [x] Grafik tampil dengan 6 titik bulan.
+- [x] Label bulan berformat Indonesia (mis. "Nov 26").
+- [x] Tooltip menampilkan pemasukan dan pengeluaran.
+- [x] Legend bisa menyembunyikan/menampilkan seri.
+- [x] `CashflowChart` tampil di halaman Dashboard.
 
 **Bergantung pada:** T10, T11, T13, T16, T22a
 **Ukuran:** M
@@ -466,9 +466,9 @@
 3. Pastikan seluruh route terhubung dan bisa dinavigasi.
 
 **Acceptance criteria:**
-- [ ] Aplikasi memakai React Router v6 dan provider dari `providers.tsx`.
-- [ ] Layout dasar (Sidebar + konten `flex-1`) tampil.
-- [ ] Tidak ada error saat navigasi.
+- [x] Aplikasi memakai React Router v6 dan provider dari `providers.tsx`.
+- [x] Layout dasar (Sidebar + konten `flex-1`) tampil.
+- [x] Tidak ada error saat navigasi.
 
 **Bergantung pada:** T17, T18, T19, T20, T21
 **Ukuran:** S
@@ -485,9 +485,9 @@
 3. Layout desktop-first: sidebar tetap, konten `flex-1`, 4 kolom MetricCard.
 
 **Acceptance criteria:**
-- [ ] Route `/` menampilkan sidebar + 4 metrik + daftar proyek + grafik.
-- [ ] Data termuat dari SQLite saat mount.
-- [ ] Layout sesuai SPEC (4 kolom, sidebar 280px/72px).
+- [x] Route `/` menampilkan sidebar + 4 metrik + daftar proyek + grafik.
+- [x] Data termuat dari SQLite saat mount.
+- [x] Layout sesuai SPEC (4 kolom, sidebar 280px/72px).
 
 **Bergantung pada:** T22b
 **Ukuran:** M
@@ -503,9 +503,9 @@
 2. Tampilkan teks "Segera hadir".
 
 **Acceptance criteria:**
-- [ ] Empat route menampilkan "Segera hadir".
-- [ ] Navigasi dari Sidebar berfungsi.
-- [ ] Tidak ada fitur tambahan di halaman ini.
+- [x] Empat route menampilkan "Segera hadir".
+- [x] Navigasi dari Sidebar berfungsi.
+- [x] Tidak ada fitur tambahan di halaman ini.
 
 **Bergantung pada:** T13, T17, T22b
 **Ukuran:** S

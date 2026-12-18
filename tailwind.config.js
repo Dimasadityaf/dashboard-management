@@ -4,21 +4,21 @@ export default {
   theme: {
     extend: {
       colors: {
-        background: {
+        bg: {
           primary: "var(--bg-primary)",
           surface: "var(--bg-surface)",
           elevated: "var(--bg-elevated)",
         },
-        foreground: {
+        fg: {
           primary: "var(--fg-primary)",
           secondary: "var(--fg-secondary)",
         },
         accent: {
-          DEFAULT: "var(--accent-primary)",
+          primary: "var(--accent-primary)",
           hover: "var(--accent-hover)",
         },
         border: {
-          DEFAULT: "var(--border-default)",
+          default: "var(--border-default)",
         },
         status: {
           success: "var(--status-success)",

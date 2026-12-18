@@ -20,7 +20,13 @@
 }
 
 @layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
   body {
-    @apply bg-background-primary text-foreground-primary;
+    @apply bg-bg-primary text-fg-primary;
   }
 }
