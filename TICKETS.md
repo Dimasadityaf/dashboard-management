@@ -57,10 +57,10 @@
 5. Tambah path alias `@/*` → `src/*` di `tsconfig.json` dan `vite.config.ts`.
 
 **Acceptance criteria:**
-- [ ] `npm run lint` berjalan tanpa error konfigurasi.
-- [ ] `npm run test` berjalan (0 test, tidak error).
-- [ ] Import `@/...` dikenali TypeScript dan Vite.
-- [ ] Token warna PRD tersedia sebagai CSS variable/Tailwind theme.
+- [x] `npm run lint` berjalan tanpa error konfigurasi.
+- [x] `npm run test` berjalan (0 test, tidak error).
+- [x] Import `@/...` dikenali TypeScript dan Vite.
+- [x] Token warna PRD tersedia sebagai CSS variable/Tailwind theme.
 
 **Bergantung pada:** T02
 **Ukuran:** M
