@@ -301,10 +301,10 @@
 4. Buat `src/features/dashboard/store/dashboardStore.test.ts` sesuai SPEC Bagian 7.1.
 
 **Acceptance criteria:**
-- [ ] `fetchAll()` memanggil 3 query agregat dan mengisi state.
-- [ ] `reset()` mengosongkan state.
-- [ ] Tes store lolos.
-- [ ] Tidak ada perhitungan ulang dari baris mentah.
+- [x] `fetchAll()` memanggil 3 query agregat dan mengisi state.
+- [x] `reset()` mengosongkan state.
+- [x] Tes store lolos.
+- [x] Tidak ada perhitungan ulang dari baris mentah.
 
 **Bergantung pada:** T07, T09, T11
 **Ukuran:** M
