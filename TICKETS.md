@@ -261,10 +261,10 @@
 4. Buat `src/shared/components/PlaceholderPage.tsx` — teks "Segera hadir".
 
 **Acceptance criteria:**
-- [ ] Keempat komponen ada dan memakai token warna PRD.
-- [ ] Button punya semua state interaktif.
-- [ ] Badge mendukung status proyek dan tipe transaksi.
-- [ ] `tsc --noEmit` lolos.
+- [x] Keempat komponen ada dan memakai token warna PRD.
+- [x] Button punya semua state interaktif.
+- [x] Badge mendukung status proyek dan tipe transaksi.
+- [x] `tsc --noEmit` lolos.
 
 **Bergantung pada:** T03, T12
 **Ukuran:** M
