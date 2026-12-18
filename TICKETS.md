@@ -204,10 +204,10 @@
 2. Buat `src/shared/utils/formatRupiah.test.ts` sesuai SPEC Bagian 7.2.
 
 **Acceptance criteria:**
-- [ ] `formatRupiah(1250000)` → `"Rp 1.250.000"`.
-- [ ] `formatRupiah(0)` → `"Rp 0"`.
-- [ ] Nilai negatif terformat benar.
-- [ ] Tes `formatRupiah` lolos.
+- [x] `formatRupiah(1250000)` → `"Rp 1.250.000"`.
+- [x] `formatRupiah(0)` → `"Rp 0"`.
+- [x] Nilai negatif terformat benar.
+- [x] Tes `formatRupiah` lolos.
 
 **Bergantung pada:** T03
 **Ukuran:** S
