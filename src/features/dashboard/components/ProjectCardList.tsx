@@ -1,46 +1,23 @@
-import { FolderOpen } from "lucide-react";
-import { useDashboardLoading } from "@/features/dashboard/hooks/useDashboardMetrics";
-import { useProjectsSummary } from "@/features/dashboard/hooks/useProjectsSummary";
+import type { DashboardProject } from "@/features/dashboard/dashboardMetrics";
 import { Card } from "@/shared/components/Card";
 import { ProjectCard } from "./ProjectCard";
 
-export function ProjectCardList() {
-  const projects = useProjectsSummary();
-  const loading = useDashboardLoading();
-
+export function ProjectCardList({ projects }: { projects: DashboardProject[] }) {
   return (
-    <section aria-labelledby="projects-heading" className="space-y-3">
-      <h2
-        id="projects-heading"
-        className="text-xs font-medium uppercase tracking-wider text-fg-secondary"
-      >
-        Daftar Proyek
-      </h2>
+    <Card variant="default" padding="none" className="h-full p-5">
+      <h2 className="text-base font-semibold text-fg-primary">Current Projects</h2>
 
-      {loading && projects.length === 0 ? (
-        <Card
-          variant="default"
-          padding="none"
-          className="py-10 text-center text-sm text-fg-secondary"
-        >
-          Memuat proyek...
-        </Card>
-      ) : projects.length === 0 ? (
-        <Card
-          variant="default"
-          padding="none"
-          className="flex flex-col items-center gap-2 py-10 text-center text-sm text-fg-secondary"
-        >
-          <FolderOpen size={24} aria-hidden="true" />
-          Belum ada proyek.
-        </Card>
+      {projects.length === 0 ? (
+        <p className="mt-6 text-center text-xs text-fg-secondary">
+          No active projects yet. Add one on the Projects page.
+        </p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
           {projects.map((project) => (
             <ProjectCard key={project.id} project={project} />
           ))}
         </div>
       )}
-    </section>
+    </Card>
   );
 }

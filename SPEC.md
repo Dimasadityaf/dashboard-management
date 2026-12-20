@@ -1,317 +1,176 @@
-# FlowSpace Desktop - Technical Specification (MVP v1.0)
+# FlowSpace Desktop - Technical Specification (v1.0)
 
-> Source: PRD.md + context.md | Scope: **Dashboard page only**
+> Source: PRD.md + CONTEXT.md | Scope: **semua halaman** (Dashboard, Projects, Finances, Tasks & To-Do, Analytics, Settings)
+> Status: terimplementasi dan terverifikasi (20 tes lolos, build installer `FlowSpace_0.1.0`).
 
 ---
 
-## 1. Final Folder Structure (MVP)
+## 1. Final Folder Structure
 
 ```
 src/
 ├── app/
 │   ├── main.tsx                 # Entry point
-│   ├── App.tsx                  # Router + Providers
-│   ├── routes.tsx               # Route definitions (Dashboard + placeholders)
-│   └── providers.tsx            # Zustand providers (dashboard, UI)
+│   ├── App.tsx                  # BrowserRouter + Providers
+│   ├── routes.tsx               # Sidebar + 6 route lazy-loaded
+│   ├── providers.tsx            # fetchAll() saat mount
+│   └── App.test.tsx
 ├── features/
-│   ├── dashboard/               # ✅ MVP
+│   ├── dashboard/
 │   │   ├── components/
-│   │   │   ├── Sidebar.tsx
-│   │   │   ├── MetricCard.tsx
-│   │   │   ├── ProjectCard.tsx
-│   │   │   ├── ProjectCardList.tsx
-│   │   │   └── CashflowChart.tsx
+│   │   │   ├── Sidebar.tsx           # 6 nav item, collapse 280/72px, profil
+│   │   │   ├── TopBar.tsx            # sapaan, tanggal, search (dekoratif), Bell, Calendar, Create Now
+│   │   │   ├── MetricCard.tsx        # kartu pembungkus (title + children)
+│   │   │   ├── SummaryMetrics.tsx    # 3 kartu ringkasan + Sparkline
+│   │   │   ├── ProgressRing.tsx      # SVG ring
+│   │   │   ├── ProjectCard.tsx       # nama, progress, milestone, due
+│   │   │   ├── ProjectCardList.tsx   # maks 3 proyek aktif
+│   │   │   ├── CashflowChart.tsx     # AreaChart 6 bulan + Finance budget panel
+│   │   │   ├── TodoList.tsx          # filter, checkbox, quick add
+│   │   │   ├── UpcomingDeadlines.tsx # kalender bulan berjalan
+│   │   │   └── BudgetMeter.tsx       # expenses/income + kategori
 │   │   ├── hooks/
 │   │   │   ├── useDashboardMetrics.ts
 │   │   │   └── useProjectsSummary.ts
 │   │   ├── store/
-│   │   │   └── dashboardStore.ts          # Zustand: metrics, projects, cashflow
+│   │   │   ├── dashboardStore.ts (+ dashboardStore.test.ts)
+│   │   │   └── uiStore.ts
+│   │   ├── dashboardMetrics.ts (+ dashboardMetrics.test.ts)  # buildDashboardView
+│   │   ├── DashboardPage.tsx
 │   │   └── types.ts
-│   ├── projects/                # 🔜 Post-MVP (folder exists, empty)
-│   ├── finance/                 # 🔜 Post-MVP
-│   └── todos/                   # 🔜 Post-MVP
+│   ├── projects/ProjectsPage.tsx
+│   ├── finance/FinancePage.tsx
+│   ├── tasks/TasksPage.tsx
+│   ├── analytics/AnalyticsPage.tsx
+│   └── settings/SettingsPage.tsx
 ├── shared/
-│   ├── components/              # Base UI (MVP: Button, Card, Badge, PlaceholderPage)
+│   ├── components/
 │   │   ├── Button.tsx
 │   │   ├── Card.tsx
 │   │   ├── Badge.tsx
-│   │   └── PlaceholderPage.tsx
-│   ├── hooks/
-│   │   └── useMediaQuery.ts     # Optional: responsive breakpoint
+│   │   └── formStyles.ts        # inputClass, selectClass, labelClass, pageContainerClass
 │   ├── utils/
-│   │   ├── formatRupiah.ts      # Integer (Rupiah) -> "Rp 1.250.000"
-│   │   └── dateHelpers.ts       # date-fns wrappers
+│   │   ├── formatRupiah.ts (+ test)
+│   │   └── dateHelpers.ts (+ test)  # formatDate, getMonthLabel (locale id)
 │   ├── types/
 │   │   ├── common.ts            # Id, Timestamp, UUID
 │   │   └── enums.ts             # ProjectStatus, TaskStatus, TransactionType
 │   └── constants/
-│       ├── categories.ts        # Income/Expense categories
-│       └── colors.ts            # Project color palette
+│       ├── categories.ts        # kategori income/expense
+│       └── colors.ts            # palette warna proyek
 ├── db/
 │   ├── migrations/
 │   │   ├── 001_init.sql
 │   │   ├── 002_add_indexes.sql
 │   │   └── 003_seed.sql
-│   ├── connection.ts            # Database.load('sqlite:flowspace.db')
+│   ├── connection.ts            # Database.load('sqlite:flowspace.db') (cache)
 │   └── queries/
 │       ├── projects.ts          # projectQueries
 │       ├── tasks.ts             # taskQueries
 │       └── transactions.ts      # transactionQueries
 └── api/
-    └── db.ts                    # Tauri SQL wrappers (replaces tauri/commands.ts)
+    └── db.ts                    # wrapper tauri-plugin-sql (baca + CRUD)
 ```
 
-**Notes:**
-- Post-MVP folders exist but contain only `types.ts` (shared enums) or stay empty
-- `api/db.ts` uses `tauri-plugin-sql` directly, not `invoke`
-- `providers.tsx` creates Zustand stores with `persist` middleware for UI preferences
+**Catatan:**
+- `PlaceholderPage.tsx` dan `dashboardData.ts` (mock) sudah dihapus.
+- `api/db.ts` memakai `tauri-plugin-sql` langsung, bukan `invoke`.
+- Form memakai controlled React state + validasi manual (tidak ada React Hook Form/Zod).
 
 ---
 
 ## 2. Database Schema & Migrations
 
-### 2.1 Tables (from PRD, INTEGER for money)
+### 2.1 Tables (`001_init.sql`)
+Sama dengan PRD: `projects`, `tasks`, `transactions` (uang `INTEGER` Rupiah; FK `project_id` `ON DELETE SET NULL`).
 
+### 2.2 Indexes (`002_add_indexes.sql`)
 ```sql
--- 001_init.sql
-CREATE TABLE projects (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  description TEXT,
-  start_date TEXT NOT NULL,
-  deadline TEXT NOT NULL,
-  status TEXT NOT NULL CHECK (status IN ('aktif','selesai','dihentikan')),
-  total_budget INTEGER DEFAULT 0,
-  color TEXT,
-  created_at TEXT NOT NULL DEFAULT (datetime('now')),
-  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-
-CREATE TABLE tasks (
-  id TEXT PRIMARY KEY,
-  title TEXT NOT NULL,
-  description TEXT,
-  status TEXT NOT NULL CHECK (status IN ('todo','in-progress','done')),
-  priority TEXT NOT NULL CHECK (priority IN ('tinggi','sedang','rendah')),
-  deadline TEXT,
-  project_id TEXT,
-  created_at TEXT NOT NULL DEFAULT (datetime('now')),
-  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
-  FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL
-);
-
-CREATE TABLE transactions (
-  id TEXT PRIMARY KEY,
-  date TEXT NOT NULL,
-  description TEXT NOT NULL,
-  amount INTEGER NOT NULL,
-  type TEXT NOT NULL CHECK (type IN ('pemasukan','pengeluaran')),
-  category TEXT NOT NULL,
-  notes TEXT,
-  project_id TEXT,
-  created_at TEXT NOT NULL DEFAULT (datetime('now')),
-  FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL
-);
-
-
-```
-
-### 2.2 Indexes (002_add_indexes.sql)
-
-```sql
--- Projects
 CREATE INDEX idx_projects_status ON projects(status);
 CREATE INDEX idx_projects_created_at ON projects(created_at);
-
--- Tasks
 CREATE INDEX idx_tasks_status ON tasks(status);
 CREATE INDEX idx_tasks_project_id ON tasks(project_id);
 CREATE INDEX idx_tasks_deadline ON tasks(deadline);
-
--- Transactions
 CREATE INDEX idx_transactions_type ON transactions(type);
 CREATE INDEX idx_transactions_date ON transactions(date);
 CREATE INDEX idx_transactions_project_id ON transactions(project_id);
 CREATE INDEX idx_transactions_type_date ON transactions(type, date);
 ```
 
-### 2.3 Seed Data (003_seed.sql) — **runs ONCE at app start via migration**
-
-```sql
--- 003_seed.sql
--- 4 Projects (mixed status) - dates relative to 'now'
-INSERT INTO projects (id, name, description, start_date, deadline, status, total_budget, color) VALUES
-('p1', 'Website Redesign', 'Redesain website perusahaan',
- date('now','start of month','-5 months','+10 days'),
- date('now','start of month','+6 months','-5 days'), 'aktif', 50000000, '#FF6B35'),
-('p2', 'Mobile App', 'Aplikasi mobile internal',
- date('now','start of month','-4 months','+5 days'),
- date('now','start of month','+8 months','-10 days'), 'aktif', 75000000, '#58A6FF'),
-('p3', 'API Integration', 'Integrasi payment gateway',
- date('now','start of month','-8 months','+3 days'),
- date('now','start of month','-1 months','-2 days'), 'selesai', 30000000, '#3FB950'),
-('p4', 'Legacy Migration', 'Migrasi sistem lama',
- date('now','start of month','-11 months','+7 days'),
- date('now','start of month','-2 months','-3 days'), 'dihentikan', 20000000, '#F85149');
-
--- 15 Tasks (spread across projects) - deadlines relative to 'now'
-INSERT INTO tasks (id, title, description, status, priority, deadline, project_id) VALUES
-('t1', 'Design system setup', 'Setup design tokens & components', 'done', 'tinggi',
- date('now','start of month','-4 months','+15 days'), 'p1'),
-('t2', 'Homepage redesign', 'Hero, features, testimonials', 'in-progress', 'tinggi',
- date('now','start of month','+2 months','+10 days'), 'p1'),
-('t3', 'Dashboard UI', 'Admin dashboard layout', 'todo', 'sedang',
- date('now','start of month','+3 months','+5 days'), 'p1'),
-('t4', 'Auth flow', 'Login, register, forgot password', 'done', 'tinggi',
- date('now','start of month','+2 months','+1 days'), 'p2'),
-('t5', 'Push notifications', 'FCM setup & templates', 'todo', 'sedang',
- date('now','start of month','+5 months','+5 days'), 'p2'),
-('t6', 'Offline sync', 'SQLite sync engine', 'in-progress', 'tinggi',
- date('now','start of month','+6 months','+15 days'), 'p2'),
-('t7', 'Payment SDK', 'Integrate Midtrans SDK', 'done', 'tinggi',
- date('now','start of month','-2 months','+15 days'), 'p3'),
-('t8', 'Webhook handler', 'Handle payment callbacks', 'done', 'sedang',
- date('now','start of month','-1 months','+15 days'), 'p3'),
-('t9', 'Refund flow', 'Process refunds via API', 'done', 'rendah',
- date('now','start of month','-1 months','+2 days'), 'p3'),
-('t10', 'Data audit', 'Audit legacy database', 'done', 'tinggi',
- date('now','start of month','-7 months','+15 days'), 'p4'),
-('t11', 'Migration scripts', 'Write ETL scripts', 'in-progress', 'tinggi',
- date('now','start of month','-4 months','+15 days'), 'p4'),
-('t12', 'User training', 'Train staff on new system', 'todo', 'sedang',
- date('now','start of month','-3 months','+15 days'), 'p4'),
-('t13', 'Standalone task 1', 'Personal admin', 'done', 'rendah',
- date('now','start of month','+1 months','+1 days'), NULL),
-('t14', 'Standalone task 2', 'Learning React', 'in-progress', 'sedang',
- date('now','start of month','+3 months','+1 days'), NULL),
-('t15', 'Standalone task 3', 'Portfolio update', 'todo', 'rendah',
- date('now','start of month','+5 months','+1 days'), NULL);
-
--- Transactions: 6 months (exact), income + expense, some linked to projects
--- Columns: (id, date, description, amount, type, category, notes, project_id)
--- Amounts in Rupiah (INTEGER, no decimals)
--- 'Investasi' as expense category changed to 'Lainnya'
-
--- Month -5 (5 months ago)
-INSERT INTO transactions (id, date, description, amount, type, category, notes, project_id) VALUES
-('tx1',  date('now','start of month','-5 months','+5 days'),  'Gaji', 15000000, 'pemasukan', 'Gaji', '', NULL),
-('tx2',  date('now','start of month','-5 months','+10 days'), 'Freelance Project A', 8000000, 'pemasukan', 'Freelance', '', 'p1'),
-('tx3',  date('now','start of month','-5 months','+12 days'), 'Beli domain & hosting', 500000, 'pengeluaran', 'Belanja', '', 'p1'),
-('tx4',  date('now','start of month','-5 months','+15 days'), 'Makan siang meeting', 300000, 'pengeluaran', 'Makanan', '', 'p1'),
-('tx5',  date('now','start of month','-5 months','+20 days'), 'Transport project', 450000, 'pengeluaran', 'Transport', '', 'p2'),
-('tx6',  date('now','start of month','-5 months','+25 days'), 'Beli saham', 2000000, 'pengeluaran', 'Lainnya', '', NULL);
-
--- Month -4
-INSERT INTO transactions (id, date, description, amount, type, category, notes, project_id) VALUES
-('tx7',  date('now','start of month','-4 months','+5 days'),  'Gaji', 15000000, 'pemasukan', 'Gaji', '', NULL),
-('tx8',  date('now','start of month','-4 months','+10 days'), 'Bonus project selesai', 5000000, 'pemasukan', 'Freelance', '', 'p3'),
-('tx9',  date('now','start of month','-4 months','+15 days'), 'Hadiah natal team', 1200000, 'pengeluaran', 'Hiburan', '', 'p1'),
-('tx10', date('now','start of month','-4 months','+18 days'), 'Software license', 2500000, 'pengeluaran', 'Belanja', '', 'p2'),
-('tx11', date('now','start of month','-4 months','+22 days'), 'Tagihan listrik', 800000, 'pengeluaran', 'Tagihan', '', NULL),
-('tx12', date('now','start of month','-4 months','+27 days'), 'Makan malam team', 900000, 'pengeluaran', 'Makanan', '', 'p3');
-
--- Month -3
-INSERT INTO transactions (id, date, description, amount, type, category, notes, project_id) VALUES
-('tx13', date('now','start of month','-3 months','+5 days'),  'Gaji', 15000000, 'pemasukan', 'Gaji', '', NULL),
-('tx14', date('now','start of month','-3 months','+8 days'),  'Freelance Project B', 12000000, 'pemasukan', 'Freelance', '', 'p2'),
-('tx15', date('now','start of month','-3 months','+12 days'), 'Beli laptop baru', 15000000, 'pengeluaran', 'Belanja', '', NULL),
-('tx16', date('now','start of month','-3 months','+15 days'), 'Meeting klien', 400000, 'pengeluaran', 'Makanan', '', 'p1'),
-('tx17', date('now','start of month','-3 months','+20 days'), 'Transport', 600000, 'pengeluaran', 'Transport', '', 'p2'),
-('tx18', date('now','start of month','-3 months','+25 days'), 'Kesehatan checkup', 1500000, 'pengeluaran', 'Kesehatan', '', NULL);
-
--- Month -2
-INSERT INTO transactions (id, date, description, amount, type, category, notes, project_id) VALUES
-('tx19', date('now','start of month','-2 months','+5 days'),  'Gaji', 15000000, 'pemasukan', 'Gaji', '', NULL),
-('tx20', date('now','start of month','-2 months','+10 days'), 'Dividen investasi', 3000000, 'pemasukan', 'Investasi', '', NULL),
-('tx21', date('now','start of month','-2 months','+14 days'), 'Valentine dinner', 800000, 'pengeluaran', 'Makanan', '', NULL),
-('tx22', date('now','start of month','-2 months','+18 days'), 'Server hosting', 1200000, 'pengeluaran', 'Tagihan', '', 'p1'),
-('tx23', date('now','start of month','-2 months','+22 days'), 'Beli buku', 350000, 'pengeluaran', 'Pendidikan', '', NULL),
-('tx24', date('now','start of month','-2 months','+27 days'), 'Parkir & tol', 250000, 'pengeluaran', 'Transport', '', NULL);
-
--- Month -1
-INSERT INTO transactions (id, date, description, amount, type, category, notes, project_id) VALUES
-('tx25', date('now','start of month','-1 months','+5 days'),  'Gaji', 15000000, 'pemasukan', 'Gaji', '', NULL),
-('tx26', date('now','start of month','-1 months','+10 days'), 'Freelance Project C', 9000000, 'pemasukan', 'Freelance', '', 'p1'),
-('tx27', date('now','start of month','-1 months','+15 days'), 'Team building', 3000000, 'pengeluaran', 'Hiburan', '', 'p2'),
-('tx28', date('now','start of month','-1 months','+20 days'), 'Beli monitor', 4500000, 'pengeluaran', 'Belanja', '', NULL),
-('tx29', date('now','start of month','-1 months','+25 days'), 'Tagihan internet', 500000, 'pengeluaran', 'Tagihan', '', NULL),
-('tx30', date('now','start of month','-1 months','+27 days'), 'Obat & vitamin', 600000, 'pengeluaran', 'Kesehatan', '', NULL);
-
--- Month 0 (current month) - offsets +1/+2 days only (no future dates)
-INSERT INTO transactions (id, date, description, amount, type, category, notes, project_id) VALUES
-('tx31', date('now','start of month','+1 days'),  'Gaji', 15000000, 'pemasukan', 'Gaji', '', NULL),
-('tx32', date('now','start of month','+2 days'), 'Freelance urgent', 7000000, 'pemasukan', 'Freelance', '', 'p3'),
-('tx33', date('now','start of month','+1 days'), 'Makan team', 1100000, 'pengeluaran', 'Makanan', '', 'p1'),
-('tx34', date('now','start of month','+2 days'), 'Transport airport', 550000, 'pengeluaran', 'Transport', '', 'p2'),
-('tx35', date('now','start of month','+1 days'), 'Subscription tools', 800000, 'pengeluaran', 'Tagihan', '', NULL),
-('tx36', date('now','start of month','+2 days'), 'Beli reksadana', 5000000, 'pengeluaran', 'Lainnya', '', NULL);
-```
+### 2.3 Seed (`003_seed.sql`) — runs ONCE via migration
+- 4 proyek: Website Redesign (aktif), Mobile App (aktif), API Integration (selesai), Legacy Migration (dihentikan); tanggal relatif `date('now', ...)`.
+- 15 tugas (`t1`–`t15`), tersebar di proyek dan 3 tugas personal.
+- 36 transaksi (`tx1`–`tx36`), 6 bulan (5 bulan lalu s/d bulan berjalan), kolom `(id, date, description, amount, type, category, notes, project_id)`; transaksi bulan berjalan hanya offset `+1`/`+2 days`.
+- File lengkap ada di `src/db/migrations/003_seed.sql`.
+- Dicatat oleh plugin di tabel `_sqlx_migrations` (bukan tabel buatan sendiri).
 
 ---
 
-## 3. Dashboard Components
+## 3. Komponen
 
 ### 3.1 Sidebar
 | Aspect | Detail |
 |--------|--------|
 | **Props** | `isCollapsed: boolean`, `onToggle: () => void`, `activeRoute: string` |
-| **State** | `isCollapsed` persisted in `useUIStore` (Zustand + persist middleware) |
-| **Width** | Open: **280px**, Collapsed: **72px** (icons only) |
-| **Data Source** | Static nav items: `[{label: 'Dashboard', href: '/', icon: Home}, {label: 'Proyek', href: '/projects', icon: Folder}, {label: 'Keuangan', href: '/finance', icon: Wallet}, {label: 'To-Do', href: '/todos', icon: CheckSquare}, {label: 'Pengaturan', href: '/settings', icon: Settings}]` |
-| **Non-MVP Items** | Navigate to `PlaceholderPage` with "Segera hadir" |
+| **State** | `isCollapsed` di `useUIStore` (Zustand + persist key `flowspace-ui`) |
+| **Width** | Terbuka **280px**, menciut **72px** (ikon saja) |
+| **Nav items** | Dashboard `/`, Projects `/projects`, Finances `/finance`, Tasks & To-Do `/todos`, Analytics `/analytics`, Settings `/settings` |
+| **Footer** | Profil dari `useUIStore` (`profileName`, `profilePlan`) + link Settings |
 
-### 3.2 MetricCard
+### 3.2 TopBar & SummaryMetrics
+- `TopBar`: sapaan "Good morning, {firstName}!", tanggal `EEEE, MMM d, yyyy`, search box (dekoratif), ikon Bell → `/todos`, ikon Calendar → `/`, tombol **Create Now** (dropdown ke New Project / New Transaction / New Task).
+- `MetricCard` props: `title: string`, `children: ReactNode`.
+- `SummaryMetrics` props: `data: SummaryData` berisi 3 kartu:
+  1. **Active Projects** — count proyek aktif, `{n} upcoming milestones` (tugas belum selesai dengan deadline ≥ hari ini), ProgressRing rata-rata progress.
+  2. **Today's Tasks** — `done / total` tugas, `{n} pending urgent` (prioritas `tinggi` belum selesai), ProgressRing `%` selesai.
+  3. **Financial Health** — net bulan ini (`formatRupiah`), perubahan % vs bulan lalu, Sparkline net 6 bulan, Income & Expenses bulan ini.
+
+### 3.3 ProjectCard & ProjectCardList
 | Aspect | Detail |
 |--------|--------|
-| **Props** | `title: string`, `value: string \| number`, `icon: ReactNode`, `trend?: { value: number; label: string }`, `color?: 'income' \| 'expense' \| 'neutral' \| 'task'` |
-| **State** | None (pure presentational) |
-| **Data Source** | `useDashboardMetrics()` → `dashboardStore.metrics` |
-| **4 Instances** | 1. Total Proyek Aktif (count) 2. Total Tugas Terbuka (count) 3. Pengeluaran Bulan Ini (formatRupiah) 4. Pemasukan Bulan Ini (formatRupiah) |
+| **Props** | `ProjectCard`: `project: DashboardProject` (`id`, `name`, `progress`, `milestone`, `due`) |
+| **ProjectCardList** | props `projects: DashboardProject[]`, render maksimal 3 proyek aktif, state kosong "No active projects yet..." |
+| **Milestone** | judul tugas terbuka terdekat proyek tersebut |
+| **Due** | deadline proyek terformat `MMM d` |
 
-### 3.3 ProjectCard
+### 3.4 CashflowChart
 | Aspect | Detail |
 |--------|--------|
-| **Props** | `project: ProjectWithStats` (see types) |
-| **State** | None |
-| **Data Source** | `useProjectsSummary()` → `dashboardStore.projectsSummary` |
-| **Displayed Fields** | Name, Progress % (tasks done/total), Deadline (formatted), Status Badge, Budget Used vs Total (formatRupiah) |
+| **Props** | `cashflow: ChartPoint[]`, `financeBudget: FinanceBudget` |
+| **Chart** | Recharts `AreaChart`: income `#ff5a2a`, expenses `#b83a1d` |
+| **X-Axis** | label bulan English 3 huruf (`Jul`…`Dec`) dari `point.month` di view model |
+| **Tooltip** | custom: bulan, Income & Expenses format Rupiah |
+| **Panel kanan** | Finance budget: net bulan ini, perubahan %, progress bar expense/income, 3 transaksi terbaru ("View all on Finances") |
+| **Dipakai di** | Dashboard dan Analytics |
 
-### 3.4 ProjectCardList
-| Aspect | Detail |
-|--------|--------|
-| **Props** | None |
-| **State** | None |
-| **Data Source** | `useProjectsSummary()` → maps to `ProjectCard[]` |
+### 3.5 TodoList, UpcomingDeadlines, BudgetMeter
+| Komponen | Props | Detail |
+|---|---|---|
+| `TodoList` | `todos`, `onToggle(id, done)`, `onAdd(title, priority)` | filter All / High Priority / Projects / Personal; tampil maks 5 baris; checkbox; quick add + select prioritas Low/Medium/High |
+| `UpcomingDeadlines` | `eventDays?: number[]` | kalender bulan berjalan (Minggu–Sabtu), hari event bergaris bawah, klik memilih tanggal |
+| `BudgetMeter` | `budget: BudgetSummary` | Monthly Expenses / Income, progress bar, persen, status On Track/Over Budget, top 3 kategori + Remaining |
 
-### 3.5 CashflowChart
-| Aspect | Detail |
-|--------|--------|
-| **Props** | `data: CashflowPoint[]` |
-| **State** | `selectedSeries: ('income' \| 'expense')[]` (local UI state) |
-| **Data Source** | `useDashboardMetrics()` → `dashboardStore.cashflowData` |
-| **Chart Type** | Recharts `AreaChart` with two series (pemasukan: `--status-info`, pengeluaran: `--status-danger`) |
-| **X-Axis** | 6 months (e.g., "Jul 26", "Agu 26", ..., "Des 26") |
-| **Tooltip** | Custom: shows both income & expense for hovered month |
-
-### 3.6 Shared Types (`features/dashboard/types.ts`)
+### 3.6 Types (`features/dashboard/types.ts`)
 
 ```typescript
 export interface ProjectWithStats {
   id: string;
   name: string;
+  description: string;
+  startDate: string;
   deadline: string;
   status: 'aktif' | 'selesai' | 'dihentikan';
   totalBudget: number;
   color: string;
   progress: number;           // 0-100
-  budgetUsed: number;         // sum of linked transactions (pengeluaran)
+  budgetUsed: number;         // sum linked pengeluaran
   taskTotal: number;
   taskDone: number;
 }
 
 export interface CashflowPoint {
-  month: string;              // "2024-11", "2024-12", ...
-  label: string;              // "Nov 26"
+  month: string;              // "2026-11"
+  label: string;              // "Nov 26" (getMonthLabel, locale id)
   income: number;
   expense: number;
 }
@@ -323,222 +182,139 @@ export interface DashboardMetrics {
   incomeThisMonth: number;
   cashflowData: CashflowPoint[];
 }
+
+export type TaskStatus = 'todo' | 'in-progress' | 'done';
+export type TaskPriority = 'tinggi' | 'sedang' | 'rendah';
+
+export interface TaskWithProject {
+  id: string; title: string; description: string | null;
+  status: TaskStatus; priority: TaskPriority;
+  deadline: string | null; projectId: string | null; projectName: string | null;
+}
+
+export interface TransactionWithProject {
+  id: string; date: string; description: string; amount: number;
+  type: 'pemasukan' | 'pengeluaran'; category: string; notes: string | null;
+  projectId: string | null; projectName: string | null;
+}
+
+export interface ProjectInput { name: string; description: string; startDate: string; deadline: string; status: ProjectWithStats['status']; totalBudget: number; color: string; }
+export interface TaskInput { title: string; description: string; status: TaskStatus; priority: TaskPriority; deadline: string | null; projectId: string | null; }
+export interface TransactionInput { date: string; description: string; amount: number; type: TransactionWithProject['type']; category: string; notes: string; projectId: string | null; }
 ```
+
+### 3.7 View Model (`dashboardMetrics.ts`)
+`buildDashboardView({ metrics, projectsSummary, cashflowData, tasks, transactions })` mengembalikan `DashboardView`:
+`summary`, `projects` (maks 3 aktif), `cashflow` (label English), `financeBudget`, `todos` (semua tugas, maks 5 ditampilkan), `calendarEventDays`, `budget`.
 
 ---
 
 ## 4. SQL Queries
 
-### 4.1 MetricCard Queries
+### 4.1 Metrics (`projectQueries.getMetrics`)
+Satu query gabungan: `activeProjects` (`status='aktif'`), `openTasks` (`status!='done'`), `expenseThisMonth`, `incomeThisMonth` (filter `strftime('%Y-%m', date) = strftime('%Y-%m', 'now')`).
 
-**Total Proyek Aktif**
-```sql
-SELECT COUNT(*) as count FROM projects WHERE status = 'aktif';
-```
-
-**Total Tugas Terbuka**
-```sql
-SELECT COUNT(*) as count FROM tasks WHERE status != 'done';
-```
-
-**Pengeluaran Bulan Ini**
-```sql
-SELECT COALESCE(SUM(amount), 0) as total
-FROM transactions
-WHERE type = 'pengeluaran'
-  AND strftime('%Y-%m', date) = strftime('%Y-%m', 'now');
-```
-
-**Pemasukan Bulan Ini**
-```sql
-SELECT COALESCE(SUM(amount), 0) as total
-FROM transactions
-WHERE type = 'pemasukan'
-  AND strftime('%Y-%m', date) = strftime('%Y-%m', 'now');
-```
-
-### 4.2 ProjectCardList Query (with stats) — subqueries to avoid row fan-out
-
+### 4.2 Projects Summary (`projectQueries.getProjectsSummary`)
 ```sql
 SELECT
-  p.id,
-  p.name,
-  p.deadline,
-  p.status,
-  p.total_budget,
-  p.color,
-  -- Progress from tasks subquery
+  p.id, p.name, p.description, p.start_date, p.deadline, p.status, p.total_budget, p.color,
   COALESCE((
     SELECT ROUND(100.0 * SUM(CASE WHEN status = 'done' THEN 1 ELSE 0 END) / COUNT(*))
     FROM tasks WHERE project_id = p.id
-  ), 0) as progress,
-  -- Budget used from transactions subquery
+  ), 0) AS progress,
   COALESCE((
     SELECT SUM(amount) FROM transactions
     WHERE project_id = p.id AND type = 'pengeluaran'
-  ), 0) as budget_used,
-  -- Task counts from tasks subquery
-  COALESCE((SELECT COUNT(*) FROM tasks WHERE project_id = p.id), 0) as task_total,
-  COALESCE((SELECT COUNT(*) FROM tasks WHERE project_id = p.id AND status = 'done'), 0) as task_done
+  ), 0) AS budget_used,
+  COALESCE((SELECT COUNT(*) FROM tasks WHERE project_id = p.id), 0) AS task_total,
+  COALESCE((SELECT COUNT(*) FROM tasks WHERE project_id = p.id AND status = 'done'), 0) AS task_done
 FROM projects p
 ORDER BY CASE p.status WHEN 'aktif' THEN 0 ELSE 1 END, p.deadline ASC;
 ```
 
-### 4.3 CashflowChart Query (6 months) — recursive CTE for exact 6 months, label formatted in TypeScript
+### 4.3 Cashflow 6 Bulan (`transactionQueries.getCashflowData`)
+Recursive CTE identik dengan desain awal: 6 bulan (`-5 months` s/d bulan berjalan), `income`/`expense` per bulan. Label `CashflowPoint.label` diisi `getMonthLabel()` (locale `id`); chart Dashboard memakai label English dari `buildDashboardView`.
 
-```sql
-WITH RECURSIVE months(month_start) AS (
-  SELECT date('now', 'start of month', '-5 months')
-  UNION ALL
-  SELECT date(month_start, '+1 month')
-  FROM months
-  WHERE month_start < date('now', 'start of month')
-)
-SELECT
-  strftime('%Y-%m', m.month_start) as month,
-  COALESCE(SUM(CASE WHEN tr.type = 'pemasukan' THEN tr.amount END), 0) as income,
-  COALESCE(SUM(CASE WHEN tr.type = 'pengeluaran' THEN tr.amount END), 0) as expense
-FROM months m
-LEFT JOIN transactions tr
-  ON strftime('%Y-%m', tr.date) = strftime('%Y-%m', m.month_start)
-GROUP BY m.month_start
-ORDER BY m.month_start ASC;
-```
-
-**TypeScript label formatting** (in `dateHelpers.ts` using `date-fns` locale `id`):
-```typescript
-import { format } from 'date-fns';
-import { id } from 'date-fns/locale';
-
-export function getMonthLabel(month: string): string {
-  // month = "2025-01"
-  const [year, monthNum] = month.split('-').map(Number);
-  return format(new Date(year, monthNum - 1), 'MMM yy', { locale: id });
-  // Returns "Jan 26", "Des 26", etc. in Indonesian
-}
-```
+### 4.4 Query CRUD
+- `projects.ts`: `getAll`, `getMetrics`, `getProjectsSummary`, `insert`, `update`, `deleteTasks` (`UPDATE tasks SET project_id = NULL WHERE project_id = $1`), `deleteTransactions` (idem), `delete`.
+- `tasks.ts`: `getAll` (JOIN projects, urut belum selesai → deadline → created_at), `getOpenCount`, `insert`, `update`, `delete`.
+- `transactions.ts`: `getCashflowData`, `getAll` (JOIN projects, urut tanggal terbaru), `insert`, `update`, `delete`.
+- Semua parameter memakai placeholder `$1..$n`.
 
 ---
 
 ## 5. Data Flow
 
 ```
-┌─────────────┐     ┌──────────────┐     ┌─────────────────┐     ┌──────────────┐
-│   SQLite    │────▶│  api/db.ts   │────▶│  dashboardStore │────▶│  Components  │
-│  (file)     │     │  (queries)   │     │  (Zustand)      │     │  (React)     │
-└─────────────┘     └──────────────┘     └─────────────────┘     └──────────────┘
-                           │                      │                       │
-                           ▼                      ▼                       ▼
-                    001/002/003.sql         getMetrics()          MetricCard
-                    (migrations)            getProjectsSummary()             ProjectCard
-                                            getCashflowData()      CashflowChart
+SQLite ──▶ api/db.ts ──▶ dashboardStore (Zustand) ──▶ buildDashboardView() ──▶ Components
+              ▲                 │
+              └── CRUD pages ──▶ fetchAll() setelah create/update/delete
 ```
 
-**Details:**
-
-1. **App Start** → `Database.load('sqlite:flowspace.db')` (tauri-plugin-sql)
-2. **Migrations** → Auto-applied via `add_migrations` in `lib.rs` (001, 002, 003)
-3. **Dashboard Mount** → `dashboardStore.fetchAll()` calls **aggregate queries from Section 4**:
-   - `projectQueries.getMetrics()` → returns `{ activeProjects, openTasks, expenseThisMonth, incomeThisMonth }` (Section 4.1)
-   - `projectQueries.getProjectsSummary()` → returns `ProjectWithStats[]` (Section 4.2)
-   - `transactionQueries.getCashflowData()` → returns `{ month, income, expense }[]` (Section 4.3)
-4. **Store** → Stores pre-aggregated results directly (no recomputation from raw rows)
-5. **Components** → Subscribe via `useDashboardStore(state => state.metrics)` etc.
-6. **Updates** → Post-MVP: CRUD actions call `api/db.ts` → `store.fetchAll()` → re-render
+1. **App Start** → `Pages` → `Providers` memanggil `dashboardStore.fetchAll()`.
+2. **Migrations** → `Database.load('sqlite:flowspace.db')` memicu migrasi 001/002/003 via `add_migrations` di `src-tauri/src/lib.rs`.
+3. **fetchAll()** memanggil 5 query paralel: `getMetrics`, `getProjectsSummary`, `getCashflowData`, `getTasks`, `getTransactions`; error disimpan di `error`.
+4. **Dashboard/Analytics** memanggil `buildDashboardView(...)`; halaman CRUD memakai data store langsung + fungsi `create*/update*/delete*` di `api/db.ts`, lalu `fetchAll()`.
+5. **Settings/TopBar/Sidebar** memakai `useUIStore` (persist `flowspace-ui`).
 
 ---
 
-## 6. Dependencies (Pinned Versions)
+## 6. Dependencies (terpasang di `package.json`)
 
-> Versi paket Tauri, React, dan Vite mengikuti hasil scaffold create-tauri-app. Paket tambahan dipasang dengan `npm install --save-exact`.
-
-| Package | Version | Purpose |
-|---------|---------|---------|
-| `@tauri-apps/api` | `2.0.0` | Tauri core |
-| `@tauri-apps/plugin-sql` | `2.0.0` | SQLite access |
-| `react` | `18.2.0` | UI |
-| `react-dom` | `18.2.0` | UI |
-| `react-router-dom` | `6.22.0` | Routing |
-| `zustand` | `4.5.0` | State |
-| `tailwindcss` | `3.4.0` | Styling |
-| `recharts` | `2.12.0` | Charts |
-| `date-fns` | `3.3.0` | Dates |
-| `lucide-react` | `0.330.0` | Icons |
-| `clsx` | `2.1.0` | Class names |
-| `tailwind-merge` | `2.2.0` | Tailwind merge |
-
-**Post-MVP (not installed for MVP):**
-| Package | Version | Purpose |
-|---------|---------|---------|
-| `@tauri-apps/plugin-dialog` | `2.0.0` | File picker |
-| `@tauri-apps/plugin-fs` | `2.0.0` | File ops |
-| `@tauri-apps/plugin-opener` | `2.0.0` | Open file/folder |
-| `react-hook-form` | `7.50.0` | Forms |
-| `zod` | `3.22.0` | Validation |
-| `@hookform/resolvers` | `3.3.0` | RHF + Zod |
-
-**Dev Dependencies:**
 | Package | Version |
 |---------|---------|
-| `@biomejs/biome` | `1.6.0` |
-| `typescript` | `5.3.0` |
-| `vite` | `5.1.0` |
-| `@vitejs/plugin-react` | `4.2.0` |
-| `vitest` | `1.3.0` |
-| `@testing-library/react` | `14.2.0` |
-| `@testing-library/jest-dom` | `6.4.0` |
-| `jsdom` | `24.0.0` |
-| `@tauri-apps/cli` | `2.0.0` |
+| `@tauri-apps/api` | ^2 |
+| `@tauri-apps/plugin-sql` | 2.7.0 |
+| `react` / `react-dom` | ^19.1.0 |
+| `react-router-dom` | 6.30.6 |
+| `zustand` | 4.5.7 |
+| `tailwindcss` | 3.4.19 |
+| `recharts` | 2.15.4 |
+| `date-fns` | 3.6.0 |
+| `lucide-react` | 1.94.0 |
+| `clsx` / `tailwind-merge` | 2.1.1 / 3.7.3 |
+| `@tauri-apps/cli` (dev) | ^2 |
+| `@biomejs/biome` (dev) | 2.6.11 |
+| `typescript` (dev) | ~6.0.3 |
+| `vite` (dev) | ^8.0.16 |
+| `@vitejs/plugin-react` (dev) | ^6.0.2 |
+| `vitest` / `@vitest/coverage-v8` (dev) | 5.1.2 |
+| `@testing-library/react` (dev) | 16.3.3 |
+| `@testing-library/jest-dom` (dev) | 8.0.0 |
+| `jsdom` (dev) | 31.3.0 |
+
+**Tidak dipasang** (tidak dipakai): `react-hook-form`, `zod`, `@hookform/resolvers`, `plugin-dialog`, `plugin-fs`, `plugin-opener`.
 
 ---
 
-## 7. Testing Plan (Store & Utils Only)
+## 7. Testing Plan
 
-> Target: **>50% coverage** for store and utils (logic kritis)
+Target: **>50% coverage** untuk store dan utils.
 
-### 7.1 Store Tests (`features/dashboard/store/dashboardStore.test.ts`)
-- `fetchAll()` memanggil 3 query agregat (`getMetrics`, `getProjectsSummary`, `getCashflowData`) dan menyimpan hasilnya ke state
-- `reset()` mengosongkan state
+File tes (20 tes, 5 file):
+- `src/features/dashboard/store/dashboardStore.test.ts` — `fetchAll()` memanggil 5 query & mengisi state, `reset()`, error handling.
+- `src/features/dashboard/dashboardMetrics.test.ts` — `buildDashboardView()` (summary, proyek, cashflow, budget, todos, kalender, over budget).
+- `src/shared/utils/formatRupiah.test.ts` — format Rupiah positif/0/negatif.
+- `src/shared/utils/dateHelpers.test.ts` — `formatDate`, `getMonthLabel`.
+- `src/app/App.test.tsx` — render Dashboard dengan data, toggle to-do memanggil `updateTask`, render Projects/Finances/Tasks, nav 6 item + toggle sidebar.
 
-### 7.2 Utils Tests
-| File | Functions to Test |
-|------|-------------------|
-| `shared/utils/formatRupiah.ts` | `formatRupiah(1250000) === 'Rp 1.250.000'`, `formatRupiah(0) === 'Rp 0'`, negative handling |
-| `shared/utils/dateHelpers.ts` | `formatDate`, `getMonthLabel` |
-
-### 7.3 Not Tested (MVP)
-- Components (UI)
-- Hooks (trivial wrappers)
-- Tauri commands (integration, manual QA)
-- Migrations (run once, verified manually)
+Coverage terakhir: statements **64,87%** (branches 57,97%, functions 59,56%, lines 63,84%).
+Tidak dites otomatis: komponen presentational murni, CRUD UI end-to-end (diuji manual di aplikasi release), migrasi (diverifikasi manual dengan DB baru).
 
 ---
 
-## 8. Suggested Implementation Order
+## 8. Implementation Order (selesai semua)
 
-| Step | Task | Output |
+| Step | Task | Status |
 |------|------|--------|
-| **1** | `npm create tauri-app@latest` → React + TS + Vite | Working Tauri skeleton |
-| **2** | Install all dependencies (prod + dev) | `package.json` complete |
-| **3** | Configure: Tailwind, Biome, TypeScript strict, Vitest, path aliases (`@/*`) | Clean lint/typecheck/test |
-| **3.5** | Tauri SQL permissions: add `sql:default` and `sql:allow-execute` to `src-tauri/capabilities/default.json`; enable `sqlite` feature in `src-tauri/Cargo.toml` (`tauri-plugin-sql = { version = "2", features = ["sqlite"] }`) | SQL access granted |
-| **4** | Write migrations: `001_init.sql`, `002_add_indexes.sql`, `003_seed.sql` | `src/db/migrations/` |
-| **5** | Implement `db/connection.ts` + `db/queries/{projects,tasks,transactions}.ts` | Type-safe query builders |
-| **6** | Implement `api/db.ts` (wrappers using `Database.load`) | Tauri SQL layer |
-| **7** | Create `shared/utils/{formatRupiah,dateHelpers}.ts` + tests | Formatting & date logic |
-| **8** | Create `shared/constants/{categories,colors}.ts` | Reference data |
-| **9** | Create `shared/types/{common,enums}.ts` | Shared types |
-| **10** | Create `shared/components/{Button,Card,Badge,PlaceholderPage}.tsx` | Base UI kit |
-| **11** | Create `useUIStore` (sidebar collapse persist) | UI state |
-| **12** | Create `dashboardStore` + `fetchAll()` + computed selectors | Data store |
-| **13** | Create hooks: `useDashboardMetrics`, `useProjectsSummary` | Store selectors |
-| **14** | Build components: `Sidebar`, `MetricCard`, `ProjectCard`, `ProjectCardList`, `CashflowChart` | Dashboard UI |
-| **15** | Wire `App.tsx`, `routes.tsx`, `providers.tsx` | Routing + providers |
-| **16** | Dashboard page composition | `/` route working |
-| **17** | Placeholder pages for `/projects`, `/finance`, `/todos`, `/settings` | Nav targets |
-| **18** | Run migrations verification, seed data check | Data loads |
-| **19** | Run tests (`npm test`), lint (`npm run lint`), typecheck | CI passes |
-| **20** | `npm run tauri build` → MSI installer | Distributable |
+| 1–3.5 | Scaffold, dependency, tooling, izin SQL | ✅ |
+| 4–6 | Migrasi, connection + queries, `api/db.ts` | ✅ |
+| 7–9 | Utils + tes, constants, types | ✅ |
+| 10–13 | UI kit, `uiStore`, `dashboardStore`, hooks | ✅ |
+| 14–16 | Komponen Dashboard, wiring routes, komposisi Dashboard | ✅ |
+| 17 | Halaman CRUD: Projects, Finances, Tasks, Analytics, Settings | ✅ |
+| 18–19 | Verifikasi migrasi & seed, tes, lint, typecheck | ✅ |
+| 20 | `npm run tauri build` → `FlowSpace_0.1.0_x64_en-US.msi` & `FlowSpace_0.1.0_x64-setup.exe` | ✅ |
 
 ---
 
@@ -546,16 +322,16 @@ export function getMonthLabel(month: string): string {
 
 | # | Decision | Value |
 |---|----------|-------|
-| 1 | Sidebar widths | Open: **280px**, Collapsed: **72px** |
-| 2 | Sidebar state | `useUIStore` with `persist` middleware |
-| 3 | Seed data | Runs **once** via `003_seed.sql` migration (not "when empty") |
-| 4 | `getProjects()` example | Uses `projectQueries.getAll` (no inline SQL) |
-| 5 | Tauri SQL layer | `api/db.ts` (not `tauri/commands.ts`) using `tauri-plugin-sql` |
-| 6 | Currency | Stored as **INTEGER** (Rupiah), displayed via `formatRupiah()` |
-| 7 | Theme | Dark only, tokens from PRD |
-| 8 | Post-MVP folders | Exist but minimal/empty |
-| 9 | Test scope | Store + utils only, >50% coverage |
-
----
-
-**Next:** Begin implementation at Step 1. Ready when you are.
+| 1 | Sidebar widths | Open **280px**, Collapsed **72px** |
+| 2 | Sidebar state & profil | `useUIStore` + `persist` (key `flowspace-ui`) |
+| 3 | Seed data | Runs **once** via `003_seed.sql` |
+| 4 | Query layer | `api/db.ts` + query builder per tabel (tanpa SQL inline di komponen) |
+| 5 | Tauri SQL | `tauri-plugin-sql` langsung (tanpa `invoke`) |
+| 6 | Currency | INTEGER Rupiah, tampil via `formatRupiah()` |
+| 7 | Theme | Dark only, token `UI.jpg` (`src/index.css`), label English |
+| 8 | Dashboard data | `dashboardStore` + `buildDashboardView()` view model |
+| 9 | CRUD | Full CRUD Projects/Transactions/Tasks; refresh via `fetchAll()` |
+| 10 | Hapus proyek | Unlink `project_id` manual sebelum delete (FK pragma tidak aktif) |
+| 11 | Form | Controlled state + validasi manual (tanpa RHF/Zod) |
+| 12 | Installer | `productName: FlowSpace`, identifier `com.flowspace.desktop` |
+| 13 | Test scope | Store + utils + view model + App smoke test |

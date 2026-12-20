@@ -5,50 +5,90 @@
 **FlowSpace Desktop** adalah dashboard pribadi offline-first untuk mengelola proyek, keuangan, dan to-do dalam satu aplikasi desktop Windows.
 
 - **Target User**: Satu orang (pribadi)
-- **Platform**: Windows (MSI installer)
+- **Platform**: Windows (installer MSI / NSIS)
 - **Architecture**: Offline penuh, data lokal SQLite
-- **Tech Stack**: Tauri 2 + React 18 + TypeScript + Vite + Tailwind CSS + Zustand + React Router v6 + Recharts + date-fns + React Hook Form + Zod + Biome
+- **Tech Stack**: Tauri 2 + React 19 + TypeScript + Vite 8 + Tailwind CSS 3 + Zustand 4 + React Router v6 + Recharts 2 + date-fns 3 + lucide-react + Biome 2 + Vitest
+
+> Status: semua halaman pada tabel di bawah sudah diimplementasikan dengan data SQLite. Acuan visual UI: `UI.jpg` (tema gelap near-black, aksen oranye `#ff4f2a`, label UI bahasa Inggris).
 
 ---
 
-## MVP Scope (v1.0)
+## Scope (v1.0 — terimplementasi)
 
-### Included Pages/Components
+| Page | Route | Isi | Status |
+|------|-------|-----|--------|
+| **Dashboard** | `/` | TopBar, 3 kartu ringkasan, ProjectCard list, CashflowChart + Finance Budget, TodoList, UpcomingDeadlines, BudgetMeter | ✅ |
+| **Projects** | `/projects` | List kartu proyek + Create / Edit / Delete | ✅ |
+| **Finances** | `/finance` | Ringkasan bulan berjalan + list transaksi + Create / Edit / Delete | ✅ |
+| **Tasks & To-Do** | `/todos` | List tugas + toggle selesai + Create / Edit / Delete | ✅ |
+| **Analytics** | `/analytics` | Total 6 bulan, task completion, grafik cashflow, pengeluaran per kategori, progress proyek | ✅ |
+| **Settings** | `/settings` | Profil (nama, plan label) + info data lokal | ✅ |
 
-| Page | Components | Status |
-|------|------------|--------|
-| **Dashboard** | Sidebar, MetricCard (4), ProjectCard list, CashflowChart | ✅ MVP |
-| **Proyek** | List, Create, Edit, Delete, Detail | 🔜 Post-MVP |
-| **Keuangan** | TransactionList, CashflowChart, BudgetMeter, CSV Import | 🔜 Post-MVP |
-| **To-Do** | TodoList, DeadlineCalendar | 🔜 Post-MVP |
-| **Pengaturan** | Theme, Backup/Restore, Kategori custom | 🔜 Post-MVP |
+### Belum Ada (Post-MVP)
 
-### MVP Dashboard Components Detail
+- CSV import transaksi
+- Backup/restore database
+- Kategori custom
+- Sort/filter/pagination daftar transaksi atau tugas
+- Drag-drop urutan tugas / Kanban
+- Kotak search di TopBar (masih dekoratif; belum ada pencarian global)
+- Notifikasi (ikon Bell hanya link ke `/todos`)
 
-#### Sidebar
-- Navigation items: Dashboard, Proyek, Keuangan, To-Do, Pengaturan
-- Collapsible, icons + labels
-- Active state highlight
-- Item non-MVP (Proyek, Keuangan, To-Do, Pengaturan) navigate ke halaman placeholder "Segera hadir"
+---
 
-#### MetricCard (4 cards)
-1. **Total Proyek Aktif** - count projects where status = 'aktif'
-2. **Total Tugas Terbuka** - count tasks where status != 'done'
-3. **Pengeluaran Bulan Ini** - sum transactions (type=pengeluaran) current month
-4. **Pemasukan Bulan Ini** - sum transactions (type=pemasukan) current month
+## UI/UX Specification
 
-#### ProjectCard (list)
-Per project menampilkan:
-- Nama proyek
-- Progress % (berdasar task completion)
-- Deadline
-- Status badge: Aktif / Selesai / Dihentikan
-- Budget terpakai vs total (dari transaksi linked ke project)
+### Layout
+- Jendela desktop 1280×800 (`src-tauri/tauri.conf.json`), title **FlowSpace**.
+- Sidebar kiri tetap, collapsible: **280px** terbuka ↔ **72px** menciut (ikon saja), tersimpan di `localStorage`.
+- Navigasi (6 item, English): Dashboard, Projects, Finances, Tasks & To-Do, Analytics, Settings.
+- Footer sidebar: kartu profil (nama + plan) yang bisa diklik ke Settings.
+- Area konten `flex-1` dengan scroll vertikal.
+- Halaman Dashboard memakai TopBar: sapaan "Good morning, {nama}!", tanggal hari ini, search box (dekoratif), ikon Bell & Calendar, tombol **Create Now** (dropdown ke New Project / New Transaction / New Task).
 
-#### CashflowChart
-- Line/Area chart: Pemasukan vs Pengeluaran per bulan (6 bulan terakhir)
-- Tooltip detail per titik
-- Legend toggle series
+### Dashboard Sections (mengikuti `UI.jpg`)
+1. **Top Row – Quick Summary Metrics** (grid 3 kartu):
+   - **Active Projects**: jumlah proyek aktif, label "Ongoing", "{n} upcoming milestones", ProgressRing rata-rata progress proyek aktif.
+   - **Today's Tasks**: jumlah tugas selesai / total, label "Completed", "{n} pending urgent" (prioritas `tinggi` belum selesai), ProgressRing persentase selesai.
+   - **Financial Health**: net bulan ini (`income - expense`), perubahan % vs bulan sebelumnya, sparkline 6 bulan, Income & Expenses bulan ini.
+2. **Projects & Finances**:
+   - **Current Projects**: maksimal 3 proyek aktif; tiap kartu: nama, progress bar + %, milestone (tugas terbuka terdekat), due date.
+   - **Cashflow & Budgeting**: AreaChart Income vs Expenses 6 bulan (label bulan English: Jul–Dec) + tooltip Rupiah; panel kanan Finance budget (net bulan ini, % expense/income) + 3 transaksi terbaru.
+3. **Smart To-Do List & Productivity** (grid 3 kolom):
+   - **Your To-Do List**: filter All / High Priority / Projects / Personal, maksimal 5 baris, checkbox toggle (persist ke SQLite), quick add dengan pilihan prioritas Low/Medium/High.
+   - **Upcoming Deadlines**: kalender bulan berjalan, hari dengan event (deadline tugas belum selesai / proyek aktif) bergaris bawah, klik tanggal memilih hari.
+   - **Financial Budget Meter**: Monthly Expenses / Income, progress bar, persentase, status "On Track"/"Over Budget", top 3 kategori pengeluaran bulan ini + Remaining.
+
+### Halaman Lain
+- **Projects**: form (nama, status Active/Completed/Stopped, start date, deadline, total budget, warna dari palette, deskripsi), kartu proyek menampilkan progress dari task, budget terpakai/total, deadline, tombol Edit/Delete (dengan konfirmasi).
+- **Finances**: 3 kartu ringkasan (Income, Expenses, Net bulan ini); form transaksi (date, description, type Expense/Income, amount, category sesuai tipe, project opsional, notes); list dengan badge Income/Expense, edit/delete.
+- **Tasks & To-Do**: form tugas (title, project opsional/Personal, status To Do/In Progress/Done, priority Low/Medium/High, deadline opsional, description); list dengan checkbox, status, badge prioritas, edit/delete.
+- **Analytics**: kartu Income/Expenses/Net 6 bulan + Task completion; CashflowChart; Expenses by Category (bulan berjalan); Project Progress.
+- **Settings**: form profil (Display name, Plan label) — tersimpan permanen via `uiStore` persist; About & Local Data (nama app, storage, jumlah projects/tasks/transactions dari SQLite).
+
+### Theme (Dark Only) — nilai aktual `src/index.css`
+| Token | Value | Usage |
+|-------|-------|-------|
+| `--bg-primary` | #0b0c0e | Page background |
+| `--bg-surface` | #131416 | Cards, sidebar, input |
+| `--bg-elevated` | #1d1e22 | Hover, dropdown, tag netral |
+| `--fg-primary` | #f2f3f5 | Primary text |
+| `--fg-secondary` | #8b8d96 | Muted text |
+| `--accent-primary` | #ff4f2a | Primary actions, highlight, chart income |
+| `--accent-hover` | #ff6a48 | Hover, gradient |
+| `--border-default` | #24252a | Borders, dividers |
+| `--status-success` | #34c759 | Income, sukses |
+| `--status-warning` | #ff9f43 | Warning |
+| `--status-danger` | #ff5a3c | Danger, expenses, error |
+| `--status-info` | #4c9aff | Info |
+
+- Chart expenses memakai `#b83a1d` (aksen gelap).
+- **Font**: `"Inter", "Segoe UI", system-ui, -apple-system, sans-serif`.
+- **Bahasa UI**: English; format uang Rupiah (`Rp 1.250.000`).
+- **Bentuk**: kartu `rounded-xl`/`rounded-lg`, border tipis, aksen glow oranye halus di kartu ringkasan.
+
+### Component States
+Semua elemen interaktif: default, hover, focus-visible (ring `accent-primary`), active, disabled.
 
 ---
 
@@ -92,7 +132,7 @@ CREATE TABLE transactions (
   id TEXT PRIMARY KEY,
   date TEXT NOT NULL,       -- ISO 8601
   description TEXT NOT NULL,
-  amount INTEGER NOT NULL,     -- positive number (Rupiah, tanpa desimal)
+  amount INTEGER NOT NULL,  -- positive number (Rupiah, tanpa desimal)
   type TEXT NOT NULL CHECK (type IN ('pemasukan','pengeluaran')),
   category TEXT NOT NULL,
   notes TEXT,
@@ -106,198 +146,120 @@ CREATE TABLE transactions (
 **Pemasukan**: Gaji, Freelance, Investasi, Lainnya
 **Pengeluaran**: Makanan, Transport, Hiburan, Belanja, Tagihan, Kesehatan, Pendidikan, Lainnya
 
+### Catatan Implementasi Data
+- Hapus proyek: aplikasi menjalankan `UPDATE tasks/transactions SET project_id = NULL` lalu `DELETE FROM projects` karena SQLite `PRAGMA foreign_keys` tidak diaktifkan per koneksi.
+- ID baru memakai `crypto.randomUUID()`.
+
 ---
 
 ## Feature Specifications
 
-### F1: Dashboard (MVP)
-- Load metrics from SQLite on mount
-- Updates via Zustand store
-- Desktop-first layout: 4 kolom MetricCard, sidebar fixed 280px, content area flex-1
+### F1: Dashboard
+- `providers.tsx` memanggil `dashboardStore.fetchAll()` saat mount.
+- `buildDashboardView()` (`src/features/dashboard/dashboardMetrics.ts`) mengubah data store menjadi view model Dashboard.
+- Checkbox to-do dan quick add langsung menulis ke SQLite lalu `fetchAll()`.
+- Batasan: quick add tugas tanpa deadline dari Dashboard tersimpan dan menambah count, tetapi tidak muncul di 5 baris teratas To-Do List (maksimal 5 baris).
 
-### F2: Project CRUD (Post-MVP)
-- Create/Edit modal with form validation (RHF + Zod)
-- Status workflow: aktif → selesai/dihentikan
-- Budget tracking: sum linked transactions vs total_budget
-- Color picker untuk project theme
+### F2: Projects
+- Form validasi manual: nama, start date, deadline wajib; budget ≥ 0.
+- Edit mempertahankan `description` dan `startDate` dari data proyek.
+- Status workflow bebas lewat select (Active/Completed/Stopped).
+- Progress = persentase tugas `done`; budget terpakai = total transaksi `pengeluaran` tertaut proyek.
 
-### F3: Finance (Post-MVP)
-#### Manual Entry
-- Form: Tanggal, Deskripsi, Jumlah, Tipe, Kategori, Catatan, Project (optional)
-- Validasi: amount > 0, required fields
+### F3: Finances
+- Form manual: Tanggal, Deskripsi, Jumlah, Tipe, Kategori (berubah sesuai tipe), Catatan, Project (opsional).
+- Validasi: amount > 0, date/description/category wajib.
+- List transaksi urut tanggal terbaru; edit/delete dengan konfirmasi.
+- CSV import belum tersedia.
 
-#### CSV Import
-- File picker via tauri-plugin-dialog
-- Parse CSV: Tanggal, Deskripsi, Jumlah, Tipe, Kategori, Catatan
-- Preview modal dengan row validation
-- Batch insert dengan transaction
-- Error handling: skip invalid rows, report summary
+### F4: Tasks & To-Do
+- Form: title (wajib), project (opsional), status, priority, deadline, description.
+- Quick add dari Dashboard: title + priority, status `todo`, tanpa deadline, tanpa proyek (Personal).
+- Toggle selesai dari list Tasks maupun TodoList Dashboard.
 
-#### TransactionList
-- Table dengan sort/filter: tanggal, tipe, kategori, project
-- Pagination (50 per page)
-- Inline edit/delete
+### F5: Analytics
+- Total income/expenses/net 6 bulan dari `cashflowData`.
+- Expenses by Category bulan berjalan dari transaksi `pengeluaran`.
+- Project Progress dari `projectsSummary`.
 
-#### BudgetMeter
-- Progress bar: spent / budget per kategori per bulan
-- Alert threshold: 80% warning, 100% danger
-
-### F4: To-Do (Post-MVP)
-#### TodoList
-- Group by: status, project, priority
-- Drag-drop reorder (status columns)
-- Quick add: enter title → create task
-
-#### DeadlineCalendar
-- Monthly calendar view
-- Dots/indicators untuk task deadlines
-- Click date → filter tasks due that day
-
-### F5: Settings (Post-MVP)
-- Export/Import database (backup/restore)
-- Custom category management
-- App info & version
-
----
-
-## UI/UX Specification
-
-### Theme (Dark Only)
-| Token | Value | Usage |
-|-------|-------|-------|
-| `--bg-primary` | #0D1117 | Page background |
-| `--bg-surface` | #161B22 | Cards, modals, sidebar |
-| `--bg-elevated` | #21262D | Hover states, dropdowns |
-| `--fg-primary` | #E6EDF3 | Primary text |
-| `--fg-secondary` | #8B949E | Muted text |
-| `--accent-primary` | #FF6B35 | Primary actions, links, charts |
-| `--accent-hover` | #FF8A5B | Hover states |
-| `--border-default` | #30363D | Borders, dividers |
-| `--status-success` | #3FB950 | Done, income |
-| `--status-warning` | #D29922 | In-progress, near budget |
-| `--status-danger` | #F85149 | Overdue, over budget |
-| `--status-info` | #58A6FF | Info, pemasukan chart |
-
-### Typography
-- **Font**: System UI stack (Inter fallback)
-- **Scale**: xs(12) sm(14) base(16) lg(18) xl(20) 2xl(24) 3xl(30)
-- **Weight**: normal(400) medium(500) semibold(600) bold(700)
-
-### Spacing
-- Base unit: 4px
-- Scale: 1(4) 2(8) 3(12) 4(16) 5(20) 6(24) 8(32) 10(40) 12(48) 16(64)
-
-### Border Radius
-- sm: 4px, md: 8px, lg: 12px, full: 9999px
-
-### Shadows
-- sm: 0 1px 2px rgba(0,0,0,0.3)
-- md: 0 4px 6px rgba(0,0,0,0.4)
-- lg: 0 10px 15px rgba(0,0,0,0.5)
-
-### Component States
-All interactive: default, hover, focus-visible, active, disabled
+### F6: Settings
+- Profil (display name, plan label) disimpan di key `localStorage` `flowspace-ui`; langsung memperbarui sidebar dan sapaan Dashboard.
+- Info lokal: versi app, storage SQLite, jumlah baris data aktual.
 
 ---
 
 ## Technical Architecture
 
-### Project Structure (Feature-Based)
+### Project Structure (aktual)
 ```
 src/
 ├── app/
-│   ├── main.tsx           # Entry
-│   ├── App.tsx            # Router + Providers
-│   ├── routes.tsx         # Route definitions
-│   └── providers.tsx      # Zustand providers
+│   ├── main.tsx
+│   ├── App.tsx              # BrowserRouter + Providers
+│   ├── routes.tsx           # Sidebar + 6 route lazy-loaded
+│   ├── providers.tsx        # fetchAll() saat mount
+│   └── App.test.tsx
+├── api/
+│   └── db.ts                # getMetrics, getProjectsSummary, getCashflowData,
+│                            # getTasks, getTransactions, create/update/delete*
+├── db/
+│   ├── connection.ts        # Database.load('sqlite:flowspace.db') (cache)
+│   ├── migrations/          # 001_init.sql, 002_add_indexes.sql, 003_seed.sql
+│   └── queries/             # projects.ts, tasks.ts, transactions.ts
 ├── features/
 │   ├── dashboard/
-│   │   ├── components/    # MetricCard, ProjectCard, CashflowChart, Sidebar
-│   │   ├── hooks/         # useDashboardMetrics, useProjectsSummary
-│   │   ├── store/         # dashboardStore (Zustand)
+│   │   ├── components/      # Sidebar, TopBar, MetricCard, SummaryMetrics, ProgressRing,
+│   │   │                    # ProjectCard, ProjectCardList, CashflowChart, TodoList,
+│   │   │                    # UpcomingDeadlines, BudgetMeter
+│   │   ├── hooks/           # useDashboardMetrics, useProjectsSummary
+│   │   ├── store/           # dashboardStore.ts, uiStore.ts (+ tests)
+│   │   ├── dashboardMetrics.ts (+ test)  # buildDashboardView
+│   │   ├── DashboardPage.tsx
 │   │   └── types.ts
-│   ├── projects/
-│   │   ├── components/
-│   │   ├── hooks/
-│   │   ├── store/
-│   │   ├── api/           # Tauri commands
-│   │   └── types.ts
-│   ├── finance/
-│   │   ├── components/
-│   │   ├── hooks/
-│   │   ├── store/
-│   │   ├── api/
-│   │   ├── utils/         # csvParser, categoryHelpers
-│   │   └── types.ts
-│   └── todos/
-│       ├── components/
-│       ├── hooks/
-│       ├── store/
-│       ├── api/
-│       └── types.ts
-├── shared/
-│   ├── components/        # Button, Input, Modal, Table, Card, Badge, etc.
-│   ├── hooks/             # useLocalStorage, useDebounce, etc.
-│   ├── utils/             # dateHelpers, formatRupiah, formatters, validators
-│   ├── types/             # Common types (Id, Timestamp, etc.)
-│   └── constants/         # Categories, statuses, priorities
-├── db/
-│   ├── migrations/        # SQL files (001_init.sql, 002_...)
-│   ├── connection.ts      # Tauri SQL setup
-│   └── queries/           # Prepared statements per feature
-└── tauri/
-    └── commands.ts        # Exported invoke wrappers
+│   ├── projects/ProjectsPage.tsx
+│   ├── finance/FinancePage.tsx
+│   ├── tasks/TasksPage.tsx
+│   ├── analytics/AnalyticsPage.tsx
+│   └── settings/SettingsPage.tsx
+└── shared/
+    ├── components/          # Button, Card, Badge, formStyles
+    ├── utils/               # formatRupiah.ts, dateHelpers.ts (+ tests)
+    ├── types/               # common.ts, enums.ts
+    └── constants/           # categories.ts, colors.ts
 ```
 
 ### State Management (Zustand)
-- One store per feature: `useDashboardStore`, `useProjectsStore`, `useFinanceStore`, `useTodosStore`
-- Shared UI store: `useUIStore` (sidebar open, modals, toasts)
-- Persist middleware untuk UI preferences only (not data)
-
-### Tauri Commands Pattern
-```typescript
-// db/queries/projects.ts
-export const projectQueries = {
-  getAll: 'SELECT * FROM projects ORDER BY created_at DESC',
-  getById: 'SELECT * FROM projects WHERE id = ?',
-  create: `INSERT INTO projects (id, name, description, start_date, deadline, status, total_budget, color)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-  update: `UPDATE projects SET name=?, description=?, start_date=?, deadline=?, status=?, total_budget=?, color=?, updated_at=datetime('now') WHERE id=?`,
-  delete: 'DELETE FROM projects WHERE id = ?',
-};
-
-// tauri/commands.ts
-export async function getProjects(): Promise<Project[]> {
-  const db = await Database.load('sqlite:flowspace.db');
-  return await db.select<Project[]>('SELECT * FROM projects ORDER BY created_at DESC');
-}
-```
+- `dashboardStore`: `metrics`, `projectsSummary`, `cashflowData`, `tasks`, `transactions`, `loading`, `error`, `fetchAll()`, `reset()`. Tidak dipersist.
+- `uiStore` (persist `flowspace-ui`): `isCollapsed`, `profileName`, `profilePlan`, `toggleSidebar`, `setSidebarCollapsed`, `setProfile`. Hanya preferensi UI yang dipersist.
+- Data diambil lewat `tauri-plugin-sql` langsung di `api/db.ts` (tanpa `invoke` custom).
 
 ### Migration Strategy
-- Files: `src/db/migrations/001_init.sql`, `002_add_indexes.sql`, etc.
-- Didaftarkan lewat tauri-plugin-sql (add_migrations di lib.rs), jalan otomatis saat app start
-- Track applied migrations in `__migrations` table
+- File: `src/db/migrations/001_init.sql`, `002_add_indexes.sql`, `003_seed.sql`.
+- Didaftarkan lewat `add_migrations` di `src-tauri/src/lib.rs`, jalan otomatis saat app start dan dicatat di tabel `_sqlx_migrations` (bawaan plugin).
+- Seed jalan sekali; restart tidak menggandakan data.
 
 ---
 
-## Acceptance Criteria (MVP)
+## Acceptance Criteria (v1.0)
 
-### Dashboard
-- [ ] Sidebar navigasi 5 item, collapsible, active state
-- [ ] 4 MetricCard tampil data real dari SQLite
-- [ ] ProjectCard list render semua project dengan info lengkap
-- [ ] CashflowChart render line chart 6 bulan (pemasukan vs pengeluaran)
+### UI & Fitur
+- [x] Sidebar 6 item (English), collapsible 280px/72px, active state, collapse tersimpan
+- [x] Dashboard menampilkan 3 kartu ringkasan, proyek aktif, grafik cashflow 6 bulan, to-do interaktif, kalender deadline, budget meter
+- [x] Projects, Finances, Tasks & To-Do: CRUD penuh tersimpan ke SQLite
+- [x] Analytics menampilkan grafik & ringkasan dari SQLite
+- [x] Settings menyimpan profil dan menampilkan info data lokal
+- [x] Format uang Rupiah konsisten
 
 ### Database
-- [ ] 3 tabel terbuat via migration files
-- [ ] Indexes pada FK dan kolom filter sering (date, status, project_id)
-- [ ] Seed data contoh untuk demo (wajib, dijalankan saat database kosong)
+- [x] 3 tabel terbuat via migration files + indeks
+- [x] Seed data contoh (4 proyek, 15 tugas, 36 transaksi, 6 bulan)
+- [x] Hapus proyek membersihkan `project_id` di tasks/transactions
 
 ### Build & Config
-- [ ] `npm run tauri build` produce MSI installer
-- [ ] Biome pass: `npm run lint` & `npm run format`
-- [ ] TypeScript strict mode pass
-- [ ] Vitest + RTL run, coverage >50% untuk store dan utils saja (logic kritis)
+- [x] `npm run tauri build` menghasilkan installer `FlowSpace_0.1.0_x64_en-US.msi` & `FlowSpace_0.1.0_x64-setup.exe`
+- [x] Biome pass (`npm run lint`)
+- [x] TypeScript strict pass (`npx tsc --noEmit`, tanpa `any`)
+- [x] Vitest + RTL: 20 tes lolos; coverage statements 64,87%, store + utils > 50%
 
 ---
 
@@ -305,10 +267,10 @@ export async function getProjects(): Promise<Project[]> {
 
 | Phase | Features |
 |-------|----------|
-| **v1.1** | Project CRUD, Finance manual entry + CSV import, TransactionList |
-| **v1.2** | BudgetMeter, TodoList + DeadlineCalendar |
-| **v1.3** | Settings (backup/restore, custom categories), keyboard shortcuts |
-| **v2.0** | Data visualization upgrade, reports export (PDF/Excel), plugins |
+| **v1.1** | CSV import transaksi, sort/filter/pagination list, search global |
+| **v1.2** | Drag-drop to-do, kalender multi-bulan / filter tanggal, notifikasi |
+| **v1.3** | Backup/restore database, kategori custom, export laporan |
+| **v2.0** | Sinkronisasi cloud (opsional), plugin, mobile |
 
 ---
 
@@ -317,16 +279,17 @@ export async function getProjects(): Promise<Project[]> {
 | Risk | Likelihood | Impact | Mitigation |
 |------|------------|--------|------------|
 | Tauri 2 API changes | Low | High | Pin versions, test early |
-| SQLite performance large data | Low | Medium | Indexes, pagination, virtual list |
-| CSV parsing edge cases | Medium | Medium | Robust parser, preview + validation |
-| Windows-only path issues | Low | Low | Use tauri-plugin-fs APIs, test on target |
+| SQLite performance large data | Low | Medium | Indexes, pagination (nanti), virtual list |
+| Foreign key tidak aktif di SQLite | Medium | Medium | Bersihkan `project_id` manual di `deleteProject` |
+| CSV parsing edge cases | Medium | Medium | Belum diimplementasikan (post-MVP) |
+| Windows-only path issues | Low | Low | Uji di Windows target |
 
 ---
 
 ## Definition of Done (per feature)
 - TypeScript strict, no `any`
 - Biome clean
-- Unit tests for logic (store, hooks, utils)
-- Component tests for critical UI
+- Unit tests untuk logic (store, dashboardMetrics, utils)
+- Component/app test untuk alur UI kritis
 - Manual QA checklist passed
-- Documented in CHANGELOG.md
+- Dokumen (`README.md`, `PRD.md`, `SPEC.md`, `CONTEXT.md`, `TICKETS.md`) sinkron dengan implementasi

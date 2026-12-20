@@ -7,6 +7,8 @@ vi.mock("@/api/db", () => ({
   getMetrics: vi.fn(),
   getProjectsSummary: vi.fn(),
   getCashflowData: vi.fn(),
+  getTasks: vi.fn(),
+  getTransactions: vi.fn(),
 }));
 
 const mockMetrics = {
@@ -24,6 +26,8 @@ const mockProjectsSummary = [
   {
     id: "p1",
     name: "Website Redesign",
+    description: "",
+    startDate: "2026-01-01",
     deadline: "2027-05-27",
     status: "aktif" as const,
     totalBudget: 50000000,
@@ -40,6 +44,33 @@ const mockCashflowData = [
   { month: "2026-08", label: "Agt 26", income: 20000000, expense: 5400000 },
 ];
 
+const mockTasks = [
+  {
+    id: "t1",
+    title: "Design system setup",
+    description: null,
+    status: "done" as const,
+    priority: "tinggi" as const,
+    deadline: "2027-04-15",
+    projectId: "p1",
+    projectName: "Website Redesign",
+  },
+];
+
+const mockTransactions = [
+  {
+    id: "tr1",
+    date: "2026-12-05",
+    description: "Gaji",
+    amount: 22000000,
+    type: "pemasukan" as const,
+    category: "Gaji",
+    notes: null,
+    projectId: null,
+    projectName: null,
+  },
+];
+
 describe("dashboardStore", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -48,10 +79,12 @@ describe("dashboardStore", () => {
     });
   });
 
-  it("fetchAll calls three aggregate queries and populates state", async () => {
+  it("fetchAll calls all aggregate queries and populates state", async () => {
     vi.mocked(apiDb.getMetrics).mockResolvedValue(mockMetrics);
     vi.mocked(apiDb.getProjectsSummary).mockResolvedValue(mockProjectsSummary);
     vi.mocked(apiDb.getCashflowData).mockResolvedValue(mockCashflowData);
+    vi.mocked(apiDb.getTasks).mockResolvedValue(mockTasks);
+    vi.mocked(apiDb.getTransactions).mockResolvedValue(mockTransactions);
 
     await act(async () => {
       await useDashboardStore.getState().fetchAll();
@@ -60,6 +93,8 @@ describe("dashboardStore", () => {
     expect(apiDb.getMetrics).toHaveBeenCalledTimes(1);
     expect(apiDb.getProjectsSummary).toHaveBeenCalledTimes(1);
     expect(apiDb.getCashflowData).toHaveBeenCalledTimes(1);
+    expect(apiDb.getTasks).toHaveBeenCalledTimes(1);
+    expect(apiDb.getTransactions).toHaveBeenCalledTimes(1);
 
     const state = useDashboardStore.getState();
     expect(state.loading).toBe(false);
@@ -67,12 +102,16 @@ describe("dashboardStore", () => {
     expect(state.metrics).toEqual(mockMetrics);
     expect(state.projectsSummary).toEqual(mockProjectsSummary);
     expect(state.cashflowData).toEqual(mockCashflowData);
+    expect(state.tasks).toEqual(mockTasks);
+    expect(state.transactions).toEqual(mockTransactions);
   });
 
   it("reset clears state to initial values", async () => {
     vi.mocked(apiDb.getMetrics).mockResolvedValue(mockMetrics);
     vi.mocked(apiDb.getProjectsSummary).mockResolvedValue(mockProjectsSummary);
     vi.mocked(apiDb.getCashflowData).mockResolvedValue(mockCashflowData);
+    vi.mocked(apiDb.getTasks).mockResolvedValue(mockTasks);
+    vi.mocked(apiDb.getTransactions).mockResolvedValue(mockTransactions);
 
     await act(async () => {
       await useDashboardStore.getState().fetchAll();
@@ -88,6 +127,8 @@ describe("dashboardStore", () => {
     expect(state.metrics).toBeNull();
     expect(state.projectsSummary).toEqual([]);
     expect(state.cashflowData).toEqual([]);
+    expect(state.tasks).toEqual([]);
+    expect(state.transactions).toEqual([]);
     expect(state.loading).toBe(false);
     expect(state.error).toBeNull();
   });

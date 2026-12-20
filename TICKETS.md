@@ -1,7 +1,8 @@
 # FlowSpace Desktop — Tiket Implementasi MVP v1.0
 
-> Scope: **Dashboard saja** (SPEC.md Bagian 8). Satu tiket = satu hal yang bisa selesai dan dites dalam satu sesi.
-> Urutan mengikuti ketergantungan; tidak ada fitur di luar SPEC.
+> Scope: **Semua halaman** — Dashboard, Projects, Finances, Tasks & To-Do, Analytics, Settings (UI mengikuti `UI.jpg`).
+> Satu tiket = satu hal yang bisa selesai dan dites dalam satu sesi.
+> Catatan: tiket T13/T17–T24 sudah disesuaikan dengan UI dan fitur final (label English, 6 menu, SQLite tersambung penuh, halaman placeholder sudah diganti halaman fungsional).
 
 ---
 
@@ -137,11 +138,11 @@
 **Langkah kerja:**
 1. Buat `src/shared/types/common.ts` — `Id`, `Timestamp`, `UUID`.
 2. Buat `src/shared/types/enums.ts` — `ProjectStatus`, `TaskStatus`, `TransactionType`.
-3. Buat `src/features/dashboard/types.ts` — `ProjectWithStats`, `CashflowPoint`, `DashboardMetrics` (persis SPEC Bagian 3.6).
+3. Buat `src/features/dashboard/types.ts` — `ProjectWithStats` (termasuk `description`, `startDate`), `CashflowPoint`, `DashboardMetrics`, `TaskWithProject`, `TransactionWithProject`, serta tipe input CRUD (`ProjectInput`, `TaskInput`, `TransactionInput`).
 
 **Acceptance criteria:**
 - [x] Ketiga file tipe ada dan diekspor.
-- [x] `ProjectWithStats`, `CashflowPoint`, `DashboardMetrics` sesuai SPEC 3.6.
+- [x] `ProjectWithStats`, `CashflowPoint`, `DashboardMetrics` sesuai SPEC 3.6 (plus field/tambahan untuk CRUD).
 - [x] `tsc --noEmit` lolos untuk file tipe.
 
 **Bergantung pada:** T03
@@ -154,9 +155,9 @@
 **Tujuan:** Menyediakan konstanta SQL untuk seluruh query Dashboard.
 
 **Langkah kerja:**
-1. Buat `src/db/queries/projects.ts` — `projectQueries.getAll`, `projectQueries.getMetrics` (satu query gabungan), `projectQueries.getProjectsSummary`.
-2. Buat `src/db/queries/tasks.ts` — `taskQueries`.
-3. Buat `src/db/queries/transactions.ts` — `transactionQueries.getCashflowData`.
+1. Buat `src/db/queries/projects.ts` — `getAll`, `getMetrics` (satu query gabungan), `getProjectsSummary` (termasuk `description`, `start_date`), `insert`, `update`, `deleteTasks`, `deleteTransactions`, `delete`.
+2. Buat `src/db/queries/tasks.ts` — `getAll`, `getOpenCount`, `insert`, `update`, `delete`.
+3. Buat `src/db/queries/transactions.ts` — `getCashflowData`, `getAll`, `insert`, `update`, `delete`.
 4. Salin SQL dari SPEC Bagian 4: 4.1 digabung menjadi satu query `getMetrics()` yang mengembalikan `activeProjects`, `openTasks`, `expenseThisMonth`, `incomeThisMonth`; 4.2 subquery (tanpa fan-out), 4.3 recursive CTE, `ORDER BY CASE p.status WHEN 'aktif' THEN 0 ELSE 1 END, p.deadline ASC`.
 
 **Acceptance criteria:**
@@ -176,7 +177,7 @@
 **Tujuan:** Membungkus query menjadi fungsi async bertipe.
 
 **Langkah kerja:**
-1. Buat `src/api/db.ts` dengan `getMetrics()`, `getProjectsSummary()`, `getCashflowData()`.
+1. Buat `src/api/db.ts` dengan `getMetrics()`, `getProjectsSummary()`, `getCashflowData()`, `getTasks()`, `getTransactions()`, serta CRUD `create/update/delete` untuk project, task, dan transaction.
 2. Implementasi memakai `Database.load` + `db.select<...>()` dari `src/db/connection.ts`.
 3. Pakai `projectQueries` / `transactionQueries`; jangan tulis ulang SQL.
 4. Beri tipe hasil dari `src/features/dashboard/types.ts`.
@@ -184,8 +185,8 @@
 6. Untuk `getCashflowData()`, isi `CashflowPoint.label` dengan `getMonthLabel(month)` dari `src/shared/utils/dateHelpers.ts`.
 
 **Acceptance criteria:**
-- [x] Tiga fungsi mengembalikan data dari SQLite.
-- [x] Field camelCase (`totalBudget`, `budgetUsed`, `taskTotal`, `taskDone`) terisi.
+- [x] Fungsi baca dan CRUD mengembalikan/menulis data ke SQLite.
+- [x] Field camelCase (`totalBudget`, `budgetUsed`, `taskTotal`, `taskDone`, `description`, `startDate`, `projectName`, dll.) terisi.
 - [x] `label` pada `CashflowPoint` terisi dari `getMonthLabel`.
 - [x] Tidak ada SQL baru di file ini.
 - [x] Tidak memakai `invoke`.
@@ -258,10 +259,10 @@
 1. Buat `src/shared/components/Button.tsx` — state default/hover/focus-visible/active/disabled.
 2. Buat `src/shared/components/Card.tsx` — surface gelap dengan border.
 3. Buat `src/shared/components/Badge.tsx` — varian status (aktif/selesai/dihentikan, pemasukan/pengeluaran).
-4. Buat `src/shared/components/PlaceholderPage.tsx` — teks "Segera hadir".
+4. (Dihapus) `PlaceholderPage.tsx` sudah tidak dipakai — semua route kini punya halaman fungsional.
 
 **Acceptance criteria:**
-- [x] Keempat komponen ada dan memakai token warna PRD.
+- [x] Komponen dasar (`Button`, `Card`, `Badge`, `formStyles`) ada dan memakai token warna `UI.jpg`.
 - [x] Button punya semua state interaktif.
 - [x] Badge mendukung status proyek dan tipe transaksi.
 - [x] `tsc --noEmit` lolos.
@@ -295,13 +296,13 @@
 **Tujuan:** Menyimpan hasil query agregat untuk Dashboard.
 
 **Langkah kerja:**
-1. Buat `src/features/dashboard/store/dashboardStore.ts` dengan state `metrics`, `projectsSummary`, `cashflowData`, `loading`, `error`.
-2. Implementasi `fetchAll()` memanggil 3 query agregat (`getMetrics`, `getProjectsSummary`, `getCashflowData`) dari `src/api/db.ts` dan menyimpan hasilnya langsung (tanpa hitung ulang dari data mentah).
+1. Buat `src/features/dashboard/store/dashboardStore.ts` dengan state `metrics`, `projectsSummary`, `cashflowData`, `tasks`, `transactions`, `loading`, `error`.
+2. Implementasi `fetchAll()` memanggil 5 query (`getMetrics`, `getProjectsSummary`, `getCashflowData`, `getTasks`, `getTransactions`) dari `src/api/db.ts` dan menyimpan hasilnya langsung (view model dihitung di `dashboardMetrics.ts`).
 3. Implementasi `reset()` mengosongkan state.
 4. Buat `src/features/dashboard/store/dashboardStore.test.ts` sesuai SPEC Bagian 7.1.
 
 **Acceptance criteria:**
-- [x] `fetchAll()` memanggil 3 query agregat dan mengisi state.
+- [x] `fetchAll()` memanggil 5 query dan mengisi state.
 - [x] `reset()` mengosongkan state.
 - [x] Tes store lolos.
 - [x] Tidak ada perhitungan ulang dari baris mentah.
@@ -334,14 +335,14 @@
 **Tujuan:** Menyediakan kerangka aplikasi agar komponen Dashboard bisa dipasang.
 
 **Langkah kerja:**
-1. Buat `src/app/routes.tsx` — route `/` ke halaman Dashboard kosong dan route placeholder `/projects`, `/finance`, `/todos`, `/settings`.
+1. Buat `src/app/routes.tsx` — route `/`, `/projects`, `/finance`, `/todos`, `/analytics`, `/settings` (semua kini halaman fungsional lazy-loaded).
 2. Buat `src/app/providers.tsx` — inisialisasi store (UI + dashboard).
 3. Buat halaman Dashboard kosong `src/features/dashboard/DashboardPage.tsx` sebagai target route `/`.
 4. Update `src/app/App.tsx` dan `src/app/main.tsx` minimal: React Router + provider dari `providers.tsx` merender routes.
 
 **Acceptance criteria:**
 - [x] Aplikasi memakai React Router v6.
-- [x] Route `/` dan empat route placeholder terdaftar.
+- [x] Route `/` dan lima route lain terdaftar.
 - [x] Halaman Dashboard kosong tampil tanpa error saat aplikasi dijalankan.
 - [x] Tidak ada error saat navigasi.
 
@@ -357,13 +358,13 @@
 **Langkah kerja:**
 1. Buat `src/features/dashboard/components/Sidebar.tsx` dengan props `isCollapsed`, `onToggle`, `activeRoute`.
 2. Lebar terbuka **280px**, menciut **72px** (ikon saja).
-3. Item: Dashboard (`/`), Proyek (`/projects`), Keuangan (`/finance`), To-Do (`/todos`), Pengaturan (`/settings`).
+3. Item (label English, 6 menu): Dashboard (`/`), Projects (`/projects`), Finances (`/finance`), Tasks & To-Do (`/todos`), Analytics (`/analytics`), Settings (`/settings`).
 4. Active state highlight; state collapse dari `useUIStore`.
 5. Tambahkan `Sidebar` ke halaman Dashboard (`src/features/dashboard/DashboardPage.tsx`).
 
 **Acceptance criteria:**
 - [x] Lebar berubah 280px ↔ 72px saat toggle.
-- [x] 5 item navigasi tampil dan bisa diklik.
+- [x] 6 item navigasi tampil dan bisa diklik.
 - [x] Item aktif ter-highlight.
 - [x] State collapse bertahan setelah restart.
 - [x] `Sidebar` tampil di halaman Dashboard.
@@ -373,20 +374,20 @@
 
 ---
 
-## T18 — Komponen `MetricCard`
+## T18 — Komponen `MetricCard` & `SummaryMetrics`
 
-**Tujuan:** Menampilkan satu metrik Dashboard.
+**Tujuan:** Menampilkan ringkasan metrik Dashboard.
 
 **Langkah kerja:**
-1. Buat `src/features/dashboard/components/MetricCard.tsx` dengan props `title`, `value`, `icon`, `trend?`, `color?` (SPEC 3.2).
-2. Komponen presentational murni (tanpa state).
-3. Tambahkan `MetricCard` ke halaman Dashboard (`src/features/dashboard/DashboardPage.tsx`).
+1. Buat `src/features/dashboard/components/MetricCard.tsx` dengan props `title`, `children` (kartu pembungkus presentational murni).
+2. Buat `SummaryMetrics.tsx` berisi 3 kartu sesuai `UI.jpg`: Active Projects (count + ProgressRing), Today's Tasks (done/total + ProgressRing), Financial Health (net + sparkline + income/expenses).
+3. Tambahkan `SummaryMetrics` ke halaman Dashboard (`src/features/dashboard/DashboardPage.tsx`).
 
 **Acceptance criteria:**
-- [x] Props sesuai SPEC 3.2.
+- [x] Props sesuai SPEC 3.2 (disesuaikan desain `UI.jpg`).
 - [x] Nilai uang memakai `formatRupiah()`.
-- [x] Tampil rapi di grid 4 kolom.
-- [x] `MetricCard` tampil di halaman Dashboard.
+- [x] Tampil rapi di grid 3 kolom.
+- [x] `SummaryMetrics` tampil di halaman Dashboard.
 
 **Bergantung pada:** T10, T13, T22a
 **Ukuran:** S
@@ -395,18 +396,18 @@
 
 ## T19 — Komponen `ProjectCard`
 
-**Tujuan:** Menampilkan ringkasan satu proyek.
+**Tujuan:** Menampilkan ringkasan satu proyek aktif di Dashboard.
 
 **Langkah kerja:**
-1. Buat `src/features/dashboard/components/ProjectCard.tsx` dengan props `project: ProjectWithStats`.
-2. Tampilkan nama, progress %, deadline (`formatDate`), badge status, budget terpakai vs total (`formatRupiah`).
-3. Tambahkan `ProjectCard` ke halaman Dashboard (`src/features/dashboard/DashboardPage.tsx`).
+1. Buat `src/features/dashboard/components/ProjectCard.tsx` dengan props `project: DashboardProject`.
+2. Tampilkan nama, progress %, milestone (tugas berikutnya), due (`MMM d`).
+3. Informasi lengkap proyek (badge status, budget terpakai vs total, deadline) tampil di halaman Projects.
 
 **Acceptance criteria:**
-- [x] Semua field SPEC 3.3 tampil.
-- [x] Progress dan budget memakai data dari `ProjectWithStats`.
-- [x] Badge status memakai `Badge`.
+- [x] Field sesuai desain `UI.jpg` tampil (nama, progress, milestone, due).
+- [x] Progress memakai data dari `ProjectWithStats`.
 - [x] `ProjectCard` tampil di halaman Dashboard.
+- [x] Data status & budget tersedia di halaman Projects.
 
 **Bergantung pada:** T07, T10, T11, T13, T22a
 **Ukuran:** S
@@ -419,12 +420,12 @@
 
 **Langkah kerja:**
 1. Buat `src/features/dashboard/components/ProjectCardList.tsx`.
-2. Ambil data via `useProjectsSummary()` dan render `ProjectCard` untuk setiap item.
-3. Tangani state kosong/loading.
+2. Ambil data dari `dashboardStore` lewat `buildDashboardView` dan render maksimal 3 proyek aktif.
+3. Tangani state kosong.
 4. Tambahkan `ProjectCardList` ke halaman Dashboard (`src/features/dashboard/DashboardPage.tsx`).
 
 **Acceptance criteria:**
-- [x] Semua proyek dari store tampil.
+- [x] Maksimal 3 proyek aktif tampil (sesuai `UI.jpg`); daftar lengkap ada di halaman Projects.
 - [x] Urutan sesuai query (aktif dulu, lalu deadline).
 - [x] State kosong/loading ditangani.
 - [x] `ProjectCardList` tampil di halaman Dashboard.
@@ -436,20 +437,21 @@
 
 ## T21 — Komponen `CashflowChart`
 
-**Tujuan:** Menampilkan grafik arus kas 6 bulan.
+**Tujuan:** Menampilkan grafik arus kas 6 bulan + ringkasan Finance Budget.
 
 **Langkah kerja:**
-1. Buat `src/features/dashboard/components/CashflowChart.tsx` dengan props `data: CashflowPoint[]`.
-2. Recharts `AreaChart` dua seri: pemasukan (`--status-info`) dan pengeluaran (`--status-danger`).
-3. Sumbu X memakai `getMonthLabel` (format Indonesia); tooltip menampilkan kedua nilai; legend bisa toggle seri.
-4. Tambahkan `CashflowChart` ke halaman Dashboard (`src/features/dashboard/DashboardPage.tsx`).
+1. Buat `src/features/dashboard/components/CashflowChart.tsx` dengan props `cashflow: ChartPoint[]`, `financeBudget: FinanceBudget`.
+2. Recharts `AreaChart` dua seri: income (`#ff5a2a`) dan expenses (`#b83a1d`), sesuai `UI.jpg`.
+3. Sumbu X label bulan English 3 huruf (`Jul`–`Dec`); tooltip menampilkan income & expenses (format Rupiah).
+4. Panel kanan: Finance budget (net bulan ini, progress bar) + 3 transaksi terbaru.
+5. Dipakai di halaman Dashboard dan Analytics.
 
 **Acceptance criteria:**
 - [x] Grafik tampil dengan 6 titik bulan.
-- [x] Label bulan berformat Indonesia (mis. "Nov 26").
-- [x] Tooltip menampilkan pemasukan dan pengeluaran.
-- [x] Legend bisa menyembunyikan/menampilkan seri.
-- [x] `CashflowChart` tampil di halaman Dashboard.
+- [x] Label bulan English (mis. "Nov", "Dec") sesuai `UI.jpg`.
+- [x] Tooltip menampilkan income dan expenses.
+- [x] Panel Finance budget + Recent Transactions tampil.
+- [x] `CashflowChart` tampil di halaman Dashboard & Analytics.
 
 **Bergantung pada:** T10, T11, T13, T16, T22a
 **Ukuran:** M
@@ -480,32 +482,34 @@
 **Tujuan:** Merangkai seluruh komponen Dashboard di route `/`.
 
 **Langkah kerja:**
-1. Pasang 4 `MetricCard` di halaman Dashboard (Total Proyek Aktif, Total Tugas Terbuka, Pengeluaran Bulan Ini, Pemasukan Bulan Ini) memakai `useDashboardMetrics()` + `formatRupiah()` untuk nilai uang.
-2. Panggil `fetchAll()` saat mount.
-3. Layout desktop-first: sidebar tetap, konten `flex-1`, 4 kolom MetricCard.
+1. Susun Dashboard sesuai `UI.jpg`: `TopBar`, 3 kartu `SummaryMetrics` (Active Projects, Today's Tasks, Financial Health), `ProjectCardList` + `CashflowChart`, lalu `TodoList` + `UpcomingDeadlines` + `BudgetMeter`.
+2. Panggil `fetchAll()` saat mount (di `providers.tsx`).
+3. Data dihitung dari SQLite lewat `buildDashboardView()` di `dashboardMetrics.ts`.
 
 **Acceptance criteria:**
-- [x] Route `/` menampilkan sidebar + 4 metrik + daftar proyek + grafik.
+- [x] Route `/` menampilkan sidebar + 3 ringkasan + proyek + grafik + to-do + kalender + budget meter.
 - [x] Data termuat dari SQLite saat mount.
-- [x] Layout sesuai SPEC (4 kolom, sidebar 280px/72px).
+- [x] Layout sesuai `UI.jpg` (sidebar 280px/72px, grid responsif).
 
 **Bergantung pada:** T22b
 **Ukuran:** M
 
 ---
 
-## T24 — Halaman placeholder
+## T24 — Halaman fungsional (menggantikan placeholder)
 
-**Tujuan:** Menyediakan tujuan navigasi untuk menu non-MVP.
+**Tujuan:** Mengisi semua menu dengan halaman fungsional berdata SQLite.
 
 **Langkah kerja:**
-1. Buat halaman placeholder untuk `/projects`, `/finance`, `/todos`, `/settings` memakai `PlaceholderPage`.
-2. Tampilkan teks "Segera hadir".
+1. Ganti placeholder dengan `ProjectsPage`, `FinancePage`, `TasksPage`, `SettingsPage`, dan tambah `AnalyticsPage`.
+2. Semua halaman memakai `dashboardStore` + CRUD di `api/db.ts`.
+3. Hapus `PlaceholderPage.tsx`.
 
 **Acceptance criteria:**
-- [x] Empat route menampilkan "Segera hadir".
-- [x] Navigasi dari Sidebar berfungsi.
-- [x] Tidak ada fitur tambahan di halaman ini.
+- [x] `/projects`, `/finance`, `/todos`, `/analytics`, `/settings` menampilkan halaman fungsional.
+- [x] Navigasi dari Sidebar dan tombol Create Now berfungsi.
+- [x] CRUD proyek, transaksi, dan tugas tersimpan ke SQLite.
+- [x] Profil Settings tersimpan (persist) dan Analytics menampilkan grafik.
 
 **Bergantung pada:** T13, T17, T22b
 **Ukuran:** S
@@ -519,14 +523,14 @@
 **Langkah kerja:**
 1. Jalankan aplikasi dari database kosong (hapus file `flowspace.db` bila ada). Catatan: `flowspace.db` berada di folder data aplikasi (`%APPDATA%\<identifier-aplikasi>`), bukan di folder proyek.
 2. Periksa jumlah data: 4 proyek, 15 tugas, 36 transaksi.
-3. Periksa `CashflowChart` menampilkan 6 bulan dan metrik bulan berjalan terisi.
+3. Periksa `CashflowChart` menampilkan 6 bulan dari SQLite (Jul–Des) dan metrik bulan berjalan terisi.
 4. Pastikan tidak ada transaksi bulan berjalan bertanggal masa depan.
 
 **Acceptance criteria:**
-- [ ] 4 proyek, 15 tugas, 36 transaksi termuat.
-- [ ] Grafik menampilkan tepat 6 bulan.
-- [ ] Tidak ada tanggal masa depan di bulan berjalan.
-- [ ] Migrasi hanya berjalan sekali (restart tidak menggandakan data).
+- [x] 4 proyek, 15 tugas, 36 transaksi termuat.
+- [x] Grafik menampilkan tepat 6 bulan.
+- [x] Tidak ada tanggal masa depan di bulan berjalan.
+- [x] Migrasi hanya berjalan sekali (restart tidak menggandakan data).
 
 **Bergantung pada:** T06, T09, T23
 **Ukuran:** S
@@ -540,15 +544,15 @@
 **Langkah kerja:**
 1. Jalankan `npm run lint`.
 2. Jalankan `npx tsc --noEmit`.
-3. Jalankan `npm test` (coverage store + utils > 50%).
+3. Jalankan `npm test` (20 tes, 5 file; coverage statements 64,87%; store + utils > 50%).
 4. Jalankan `npm run tauri build`.
-5. Pastikan file MSI dihasilkan.
+5. Pastikan file MSI & NSIS `FlowSpace_0.1.0` dihasilkan.
 
 **Acceptance criteria:**
-- [ ] Lint bersih.
-- [ ] Typecheck lolos (tanpa `any`).
-- [ ] Semua tes lolos; coverage store + utils > 50%.
-- [ ] `npm run tauri build` menghasilkan installer MSI.
+- [x] Lint bersih.
+- [x] Typecheck lolos (tanpa `any`).
+- [x] Semua tes lolos; coverage store + utils > 50%.
+- [x] `npm run tauri build` menghasilkan installer MSI (`FlowSpace_0.1.0_x64_en-US.msi`) dan NSIS (`FlowSpace_0.1.0_x64-setup.exe`).
 
 **Bergantung pada:** T23, T24, T25
 **Ukuran:** M

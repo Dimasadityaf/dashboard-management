@@ -5,18 +5,18 @@
 :root {
   color-scheme: dark;
 
-  --bg-primary: #0d1117;
-  --bg-surface: #161b22;
-  --bg-elevated: #21262d;
-  --fg-primary: #e6edf3;
-  --fg-secondary: #8b949e;
-  --accent-primary: #ff6b35;
-  --accent-hover: #ff8a5b;
-  --border-default: #30363d;
-  --status-success: #3fb950;
-  --status-warning: #d29922;
-  --status-danger: #f85149;
-  --status-info: #58a6ff;
+  --bg-primary: #0b0c0e;
+  --bg-surface: #131416;
+  --bg-elevated: #1d1e22;
+  --fg-primary: #f2f3f5;
+  --fg-secondary: #8b8d96;
+  --accent-primary: #ff4f2a;
+  --accent-hover: #ff6a48;
+  --border-default: #24252a;
+  --status-success: #34c759;
+  --status-warning: #ff9f43;
+  --status-danger: #ff5a3c;
+  --status-info: #4c9aff;
 }
 
 @layer base {
@@ -27,6 +27,21 @@
   }
 
   body {
-    @apply bg-bg-primary text-fg-primary;
+    @apply bg-bg-primary text-fg-primary antialiased;
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--border-default);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background-color: transparent;
   }
 }

@@ -1,65 +1,120 @@
-import { Folder, ListTodo, TrendingDown, TrendingUp } from "lucide-react";
+import type { ReactNode } from "react";
+import { createTask, updateTask } from "@/api/db";
+import { BudgetMeter } from "@/features/dashboard/components/BudgetMeter";
 import { CashflowChart } from "@/features/dashboard/components/CashflowChart";
-import { MetricCard } from "@/features/dashboard/components/MetricCard";
 import { ProjectCardList } from "@/features/dashboard/components/ProjectCardList";
-import {
-  useCashflowData,
-  useDashboardError,
-  useDashboardMetrics,
-} from "@/features/dashboard/hooks/useDashboardMetrics";
-import { formatRupiah } from "@/shared/utils/formatRupiah";
+import { SummaryMetrics } from "@/features/dashboard/components/SummaryMetrics";
+import { TodoList } from "@/features/dashboard/components/TodoList";
+import { TopBar } from "@/features/dashboard/components/TopBar";
+import { UpcomingDeadlines } from "@/features/dashboard/components/UpcomingDeadlines";
+import { buildDashboardView } from "@/features/dashboard/dashboardMetrics";
+import { useDashboardStore } from "@/features/dashboard/store/dashboardStore";
+import type { TaskPriority, TaskWithProject } from "@/features/dashboard/types";
+
+function SectionLabel({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <h2
+      id={id}
+      className="mb-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-fg-secondary"
+    >
+      {children}
+    </h2>
+  );
+}
+
+function toTaskInput(task: TaskWithProject, status: TaskWithProject["status"]) {
+  return {
+    title: task.title,
+    description: task.description ?? "",
+    status,
+    priority: task.priority,
+    deadline: task.deadline,
+    projectId: task.projectId,
+  };
+}
 
 export default function DashboardPage() {
-  const metrics = useDashboardMetrics();
-  const cashflowData = useCashflowData();
-  const error = useDashboardError();
+  const metrics = useDashboardStore((state) => state.metrics);
+  const projectsSummary = useDashboardStore((state) => state.projectsSummary);
+  const cashflowData = useDashboardStore((state) => state.cashflowData);
+  const tasks = useDashboardStore((state) => state.tasks);
+  const transactions = useDashboardStore((state) => state.transactions);
+  const error = useDashboardStore((state) => state.error);
+  const fetchAll = useDashboardStore((state) => state.fetchAll);
+
+  const view = buildDashboardView({
+    metrics,
+    projectsSummary,
+    cashflowData,
+    tasks,
+    transactions,
+  });
+
+  const handleToggleTask = async (id: string, done: boolean) => {
+    const task = useDashboardStore.getState().tasks.find((item) => item.id === id);
+    if (!task) return;
+    try {
+      await updateTask(id, toTaskInput(task, done ? "todo" : "done"));
+    } finally {
+      await fetchAll();
+    }
+  };
+
+  const handleAddTask = async (title: string, priority: TaskPriority) => {
+    try {
+      await createTask({
+        title,
+        description: "",
+        status: "todo",
+        priority,
+        deadline: null,
+        projectId: null,
+      });
+    } finally {
+      await fetchAll();
+    }
+  };
 
   return (
-    <div className="space-y-6 p-8">
-      <header>
-        <h1 className="text-2xl font-semibold text-fg-primary">Dashboard</h1>
-        <p className="mt-1 text-sm text-fg-secondary">Ringkasan proyek dan keuangan Anda</p>
-      </header>
+    <div className="flex min-h-full flex-col">
+      <TopBar />
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-lg border border-status-danger/30 bg-status-danger/10 px-4 py-3 text-sm text-status-danger"
-        >
-          Gagal memuat data: {error}
-        </div>
-      )}
+      <div className="space-y-6 px-8 pb-8 pt-4">
+        {error && (
+          <div
+            role="alert"
+            className="rounded-lg border border-status-danger/30 bg-status-danger/10 px-4 py-3 text-sm text-status-danger"
+          >
+            Failed to load data: {error}
+          </div>
+        )}
 
-      <section aria-label="Metrik utama" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <MetricCard
-          title="Total Proyek Aktif"
-          value={metrics?.activeProjects ?? 0}
-          icon={<Folder size={20} aria-hidden="true" />}
-          color="neutral"
-        />
-        <MetricCard
-          title="Total Tugas Terbuka"
-          value={metrics?.openTasks ?? 0}
-          icon={<ListTodo size={20} aria-hidden="true" />}
-          color="task"
-        />
-        <MetricCard
-          title="Pengeluaran Bulan Ini"
-          value={formatRupiah(metrics?.expenseThisMonth ?? 0)}
-          icon={<TrendingDown size={20} aria-hidden="true" />}
-          color="expense"
-        />
-        <MetricCard
-          title="Pemasukan Bulan Ini"
-          value={formatRupiah(metrics?.incomeThisMonth ?? 0)}
-          icon={<TrendingUp size={20} aria-hidden="true" />}
-          color="income"
-        />
-      </section>
+        <section aria-labelledby="summary-heading">
+          <SectionLabel id="summary-heading">Top Row – Quick Summary Metrics</SectionLabel>
+          <SummaryMetrics data={view.summary} />
+        </section>
 
-      <ProjectCardList />
+        <section aria-labelledby="projects-finances-heading">
+          <SectionLabel id="projects-finances-heading">Projects &amp; Finances</SectionLabel>
+          <div className="grid gap-4 xl:grid-cols-2">
+            <ProjectCardList projects={view.projects} />
+            <CashflowChart cashflow={view.cashflow} financeBudget={view.financeBudget} />
+          </div>
+        </section>
 
-      <CashflowChart data={cashflowData} />
+        <section aria-labelledby="todo-productivity-heading">
+          <SectionLabel id="todo-productivity-heading">
+            Smart To-Do List &amp; Productivity
+          </SectionLabel>
+          <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-[2.55fr_1fr_1fr]">
+            <div className="lg:col-span-2 xl:col-span-1">
+              <TodoList todos={view.todos} onToggle={handleToggleTask} onAdd={handleAddTask} />
+            </div>
+            <UpcomingDeadlines eventDays={view.calendarEventDays} />
+            <BudgetMeter budget={view.budget} />
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

@@ -1,16 +1,26 @@
 import { getDb } from "../db/connection";
 import { projectQueries } from "../db/queries/projects";
+import { taskQueries } from "../db/queries/tasks";
 import { transactionQueries } from "../db/queries/transactions";
 import type {
   CashflowPoint,
   DashboardMetrics,
+  ProjectInput,
   ProjectWithStats,
+  TaskInput,
+  TaskPriority,
+  TaskStatus,
+  TaskWithProject,
+  TransactionInput,
+  TransactionWithProject,
 } from "../features/dashboard/types";
 import { getMonthLabel } from "../shared/utils/dateHelpers";
 
 interface RawProjectSummary {
   id: string;
   name: string;
+  description: string | null;
+  start_date: string;
   deadline: string;
   status: ProjectWithStats["status"];
   total_budget: number;
@@ -25,6 +35,33 @@ interface RawCashflowRow {
   month: string;
   income: number;
   expense: number;
+}
+
+interface RawTaskRow {
+  id: string;
+  title: string;
+  description: string | null;
+  status: TaskStatus;
+  priority: TaskPriority;
+  deadline: string | null;
+  project_id: string | null;
+  project_name: string | null;
+}
+
+interface RawTransactionRow {
+  id: string;
+  date: string;
+  description: string;
+  amount: number;
+  type: TransactionWithProject["type"];
+  category: string;
+  notes: string | null;
+  project_id: string | null;
+  project_name: string | null;
+}
+
+function newId(): string {
+  return crypto.randomUUID();
 }
 
 export async function getMetrics(): Promise<Omit<DashboardMetrics, "cashflowData">> {
@@ -44,6 +81,8 @@ export async function getProjectsSummary(): Promise<ProjectWithStats[]> {
   return rows.map((row) => ({
     id: row.id,
     name: row.name,
+    description: row.description ?? "",
+    startDate: row.start_date,
     deadline: row.deadline,
     status: row.status,
     totalBudget: row.total_budget,
@@ -64,4 +103,134 @@ export async function getCashflowData(): Promise<CashflowPoint[]> {
     income: row.income,
     expense: row.expense,
   }));
+}
+
+export async function getTasks(): Promise<TaskWithProject[]> {
+  const db = await getDb();
+  const rows = await db.select<RawTaskRow[]>(taskQueries.getAll);
+  return rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    status: row.status,
+    priority: row.priority,
+    deadline: row.deadline,
+    projectId: row.project_id,
+    projectName: row.project_name,
+  }));
+}
+
+export async function getTransactions(): Promise<TransactionWithProject[]> {
+  const db = await getDb();
+  const rows = await db.select<RawTransactionRow[]>(transactionQueries.getAll);
+  return rows.map((row) => ({
+    id: row.id,
+    date: row.date,
+    description: row.description,
+    amount: row.amount,
+    type: row.type,
+    category: row.category,
+    notes: row.notes,
+    projectId: row.project_id,
+    projectName: row.project_name,
+  }));
+}
+
+export async function createProject(input: ProjectInput): Promise<void> {
+  const db = await getDb();
+  await db.execute(projectQueries.insert, [
+    newId(),
+    input.name,
+    input.description || null,
+    input.startDate,
+    input.deadline,
+    input.status,
+    input.totalBudget,
+    input.color,
+  ]);
+}
+
+export async function updateProject(id: string, input: ProjectInput): Promise<void> {
+  const db = await getDb();
+  await db.execute(projectQueries.update, [
+    input.name,
+    input.description || null,
+    input.startDate,
+    input.deadline,
+    input.status,
+    input.totalBudget,
+    input.color,
+    id,
+  ]);
+}
+
+export async function deleteProject(id: string): Promise<void> {
+  const db = await getDb();
+  await db.execute(projectQueries.deleteTasks, [id]);
+  await db.execute(projectQueries.deleteTransactions, [id]);
+  await db.execute(projectQueries.delete, [id]);
+}
+
+export async function createTask(input: TaskInput): Promise<void> {
+  const db = await getDb();
+  await db.execute(taskQueries.insert, [
+    newId(),
+    input.title,
+    input.description || null,
+    input.status,
+    input.priority,
+    input.deadline,
+    input.projectId,
+  ]);
+}
+
+export async function updateTask(id: string, input: TaskInput): Promise<void> {
+  const db = await getDb();
+  await db.execute(taskQueries.update, [
+    input.title,
+    input.description || null,
+    input.status,
+    input.priority,
+    input.deadline,
+    input.projectId,
+    id,
+  ]);
+}
+
+export async function deleteTask(id: string): Promise<void> {
+  const db = await getDb();
+  await db.execute(taskQueries.delete, [id]);
+}
+
+export async function createTransaction(input: TransactionInput): Promise<void> {
+  const db = await getDb();
+  await db.execute(transactionQueries.insert, [
+    newId(),
+    input.date,
+    input.description,
+    input.amount,
+    input.type,
+    input.category,
+    input.notes || null,
+    input.projectId,
+  ]);
+}
+
+export async function updateTransaction(id: string, input: TransactionInput): Promise<void> {
+  const db = await getDb();
+  await db.execute(transactionQueries.update, [
+    input.date,
+    input.description,
+    input.amount,
+    input.type,
+    input.category,
+    input.notes || null,
+    input.projectId,
+    id,
+  ]);
+}
+
+export async function deleteTransaction(id: string): Promise<void> {
+  const db = await getDb();
+  await db.execute(transactionQueries.delete, [id]);
 }

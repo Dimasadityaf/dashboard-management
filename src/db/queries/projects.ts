@@ -19,6 +19,8 @@ export const projectQueries = {
     SELECT
       p.id,
       p.name,
+      p.description,
+      p.start_date,
       p.deadline,
       p.status,
       p.total_budget,
@@ -36,4 +38,20 @@ export const projectQueries = {
     FROM projects p
     ORDER BY CASE p.status WHEN 'aktif' THEN 0 ELSE 1 END, p.deadline ASC
   `,
+
+  insert: `
+    INSERT INTO projects (id, name, description, start_date, deadline, status, total_budget, color)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+  `,
+
+  update: `
+    UPDATE projects
+    SET name = $1, description = $2, start_date = $3, deadline = $4, status = $5,
+        total_budget = $6, color = $7, updated_at = datetime('now')
+    WHERE id = $8
+  `,
+
+  deleteTasks: "UPDATE tasks SET project_id = NULL WHERE project_id = $1",
+  deleteTransactions: "UPDATE transactions SET project_id = NULL WHERE project_id = $1",
+  delete: "DELETE FROM projects WHERE id = $1",
 };

@@ -2,9 +2,13 @@ import { lazy, Suspense } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { Sidebar } from "@/features/dashboard/components/Sidebar";
 import { useUIStore } from "@/features/dashboard/store/uiStore";
-import { PlaceholderPage } from "@/shared/components/PlaceholderPage";
 
 const DashboardPage = lazy(() => import("@/features/dashboard/DashboardPage"));
+const ProjectsPage = lazy(() => import("@/features/projects/ProjectsPage"));
+const FinancePage = lazy(() => import("@/features/finance/FinancePage"));
+const TasksPage = lazy(() => import("@/features/tasks/TasksPage"));
+const AnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsPage"));
+const SettingsPage = lazy(() => import("@/features/settings/SettingsPage"));
 
 export function AppRoutes() {
   const { isCollapsed, toggleSidebar } = useUIStore();
@@ -17,16 +21,17 @@ export function AppRoutes() {
         <Suspense
           fallback={
             <div className="flex h-full items-center justify-center text-fg-secondary">
-              Memuat...
+              Loading...
             </div>
           }
         >
           <Routes>
             <Route path="/" element={<DashboardPage />} />
-            <Route path="/projects" element={<PlaceholderPage title="Proyek" />} />
-            <Route path="/finance" element={<PlaceholderPage title="Keuangan" />} />
-            <Route path="/todos" element={<PlaceholderPage title="To-Do" />} />
-            <Route path="/settings" element={<PlaceholderPage title="Pengaturan" />} />
+            <Route path="/projects" element={<ProjectsPage />} />
+            <Route path="/finance" element={<FinancePage />} />
+            <Route path="/todos" element={<TasksPage />} />
+            <Route path="/analytics" element={<AnalyticsPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
           </Routes>
         </Suspense>
       </main>

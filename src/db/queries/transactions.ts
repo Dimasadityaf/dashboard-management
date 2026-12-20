@@ -17,4 +17,34 @@ export const transactionQueries = {
     GROUP BY m.month_start
     ORDER BY m.month_start ASC
   `,
+
+  getAll: `
+    SELECT
+      tr.id,
+      tr.date,
+      tr.description,
+      tr.amount,
+      tr.type,
+      tr.category,
+      tr.notes,
+      tr.project_id,
+      p.name AS project_name
+    FROM transactions tr
+    LEFT JOIN projects p ON p.id = tr.project_id
+    ORDER BY tr.date DESC, tr.created_at DESC
+  `,
+
+  insert: `
+    INSERT INTO transactions (id, date, description, amount, type, category, notes, project_id)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+  `,
+
+  update: `
+    UPDATE transactions
+    SET date = $1, description = $2, amount = $3, type = $4, category = $5,
+        notes = $6, project_id = $7
+    WHERE id = $8
+  `,
+
+  delete: "DELETE FROM transactions WHERE id = $1",
 };
