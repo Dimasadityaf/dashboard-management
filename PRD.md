@@ -11,6 +11,7 @@
 
 > Status: semua halaman pada tabel di bawah sudah diimplementasikan dengan data SQLite. Acuan visual UI: `UI.jpg` (tema gelap near-black, aksen oranye `#ff4f2a`, label UI bahasa Inggris).
 > Rilis 1.1.0 menambahkan ikon & metadata FlowSpace, perbaikan UX/state (quick-add, loading/error, toast), search global TopBar, kalender multi-bulan, dan notifikasi lonceng.
+> Mode web (V05): di browser biasa data disimpan di `localStorage` (`flowspace-web-db-v1`) lewat `src/api/webDb.ts` dengan seed contoh; jalankan `npm run dev:web`. Di Tauri tetap SQLite.
 
 ---
 

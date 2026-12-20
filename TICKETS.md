@@ -640,6 +640,26 @@
 
 ---
 
+## V05 - Mode web di browser
+
+**Tujuan:** FlowSpace bisa dijalankan di browser biasa tanpa error Tauri `invoke`.
+
+**Langkah kerja:**
+1. Tambah adapter `src/api/webDb.ts` (localStorage key `flowspace-web-db-v1`) dengan API sama seperti `api/db.ts` + seed contoh.
+2. `api/db.ts` memilih adapter web saat `__TAURI_INTERNALS__` tidak ada; Tauri tetap SQLite.
+3. Tambah script `dev:web` dan tes adapter web.
+
+**Acceptance criteria:**
+- [x] Mode web bisa dibuka di browser tanpa "Failed to load data".
+- [x] CRUD proyek/tugas/transaksi berjalan dan bertahan setelah reload.
+- [x] Mode desktop Tauri tetap memakai SQLite.
+- [x] Tes otomatis adapter web lolos (38 tes, 9 file).
+
+**Bergantung pada:** tidak ada
+**Ukuran:** M
+
+---
+
 ## Ringkasan Tiket
 
 | ID | Judul | Ukuran | Bergantung pada |
@@ -675,3 +695,4 @@
 | V02 | Perbaikan UX Dashboard & state | M | tidak ada |
 | V03 | Search global TopBar | M | tidak ada |
 | V04 | Kalender multi-bulan & notifikasi | M | V02 |
+| V05 | Mode web di browser (localStorage + seed) | M | tidak ada |

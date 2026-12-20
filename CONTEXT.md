@@ -33,6 +33,7 @@ Token warna aktual ada di `src/index.css`.
 - Loading/error setiap halaman lewat `DataFeedback`; feedback simpan/hapus/sukses/gagal lewat `ToastHost` (`uiStore.showToast`, auto-hilang 3 detik)
 - Quick-add Dashboard (`deadline: null`) diurutkan di atas To-Do List Dashboard agar langsung terlihat
 - Versi rilis 1.1.0 di `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`
+- Mode web (V05): di browser biasa (`__TAURI_INTERNALS__` tidak ada) `api/db.ts` memakai `api/webDb.ts` (localStorage key `flowspace-web-db-v1`, seed 4/15/36); Tauri tetap SQLite; script `npm run dev:web`
 
 ## Komponen dari Desain
 Sidebar (6 item, collapsible 280px/72px), TopBar (search global + dropdown notifikasi),
@@ -45,6 +46,11 @@ Modul logika: `dashboardMetrics.ts`, `globalSearch.ts`, `notifications.ts`.
 Semua tiket T01–T26 dan V01–V04 selesai. Verifikasi terakhir (2026-12-20): lint bersih,
 typecheck lolos, 34 tes lolos (8 file), coverage statements 73,59%, build MSI & NSIS
 `FlowSpace_1.1.0` berhasil.
+
+## Status
+Semua tiket T01–T26, V01–V04, dan V05 selesai. Verifikasi terakhir (2026-12-20): lint bersih,
+typecheck lolos, 38 tes lolos (9 file), coverage statements 75,08%, build MSI & NSIS
+`FlowSpace_1.1.0` berhasil; mode web diverifikasi di Chromium via `npm run dev` (seed, CRUD, reload, search, tanpa error console).
 
 ## Belum Ada (Post-MVP)
 - CSV import transaksi

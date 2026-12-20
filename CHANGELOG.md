@@ -2,6 +2,13 @@
 
 Semua perubahan penting FlowSpace Desktop dicatat di file ini.
 
+## [Unreleased]
+
+### Added
+- Mode web di browser: `src/api/webDb.ts` menyimpan proyek/tugas/transaksi di `localStorage` (`flowspace-web-db-v1`) dengan seed contoh 4 proyek / 15 tugas / 36 transaksi; `api/db.ts` otomatis memilih adapter ini saat `__TAURI_INTERNALS__` tidak tersedia (Tauri tetap SQLite).
+- Script `npm run dev:web` untuk membuka aplikasi di browser.
+- Tes adapter web (`src/api/webDb.test.ts`): total 38 tes lolos (9 file), coverage statements 75,08%.
+
 ## [1.1.0] - 2026-12-20
 
 Rilis ini menyelesaikan tiket V01–V04 di `TICKETS.md` (Fase v1.1 — Perbaikan & Post-MVP).

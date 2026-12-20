@@ -31,17 +31,24 @@ Label UI memakai bahasa Inggris mengikuti desain `UI.jpg`. Format uang `Rp 1.250
 
 ```bash
 npm install
-npm run tauri dev      # mode pengembangan
-npm run dev            # hanya frontend Vite (tanpa SQLite)
+npm run tauri dev      # mode pengembangan desktop (SQLite)
+npm run dev            # Vite dev: di Tauri pakai SQLite, di browser otomatis mode web
+npm run dev:web        # buka mode web di browser (localStorage + seed contoh)
 ```
+
+### Mode Web (Browser)
+- Di browser biasa (`window.__TAURI_INTERNALS__` tidak ada), `src/api/db.ts` otomatis memakai adapter `src/api/webDb.ts`.
+- Data disimpan di `localStorage` key `flowspace-web-db-v1`, dengan seed contoh 4 proyek / 15 tugas / 36 transaksi (tanggal relatif bulan berjalan).
+- CRUD dan persistensi setelah reload berjalan; mode Tauri tetap memakai SQLite.
+- Reset data web: jalankan `localStorage.removeItem("flowspace-web-db-v1")` di console browser lalu reload (seed dibuat ulang).
 
 ## Verifikasi
 
 ```bash
 npm run lint           # Biome check
 npx tsc --noEmit       # typecheck
-npm test               # 34 tes (8 file)
-npm run coverage       # coverage Vitest (statements 73,59%)
+npm test               # 38 tes (9 file)
+npm run coverage       # coverage Vitest (statements 75,08%)
 ```
 
 ## Build Installer Windows
@@ -66,7 +73,8 @@ Hasil:
 ```
 src/
 ├── app/            # App, routes, providers
-├── api/db.ts       # wrapper SQL (select + CRUD)
+├── api/db.ts       # wrapper SQL (select + CRUD), dispatch Tauri vs web
+├── api/webDb.ts    # adapter mode web (localStorage + seed)
 ├── db/             # koneksi, migrasi SQL, query builder
 ├── features/
 │   ├── dashboard/  # komponen, store, hooks, dashboardMetrics (view model), types

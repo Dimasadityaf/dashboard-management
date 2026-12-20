@@ -1,7 +1,7 @@
 # FlowSpace Desktop - Technical Specification (v1.1)
 
 > Source: PRD.md + CONTEXT.md | Scope: **semua halaman** (Dashboard, Projects, Finances, Tasks & To-Do, Analytics, Settings)
-> Status: terimplementasi dan terverifikasi (34 tes lolos, 8 file, build installer `FlowSpace_1.1.0`).
+> Status: terimplementasi dan terverifikasi (38 tes lolos, 9 file, build installer `FlowSpace_1.1.0`; mode web localStorage via `src/api/webDb.ts` + `npm run dev:web`).
 
 ---
 

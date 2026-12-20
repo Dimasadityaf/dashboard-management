@@ -15,6 +15,7 @@ import type {
   TransactionWithProject,
 } from "../features/dashboard/types";
 import { getMonthLabel } from "../shared/utils/dateHelpers";
+import * as webDb from "./webDb";
 
 interface RawProjectSummary {
   id: string;
@@ -64,7 +65,13 @@ function newId(): string {
   return crypto.randomUUID();
 }
 
+// Tauri injects __TAURI_INTERNALS__ into the webview; a plain browser does not have it.
+function isWebMode(): boolean {
+  return typeof window !== "undefined" && !("__TAURI_INTERNALS__" in window);
+}
+
 export async function getMetrics(): Promise<Omit<DashboardMetrics, "cashflowData">> {
+  if (isWebMode()) return webDb.getMetrics();
   const db = await getDb();
   const rows = await db.select<Omit<DashboardMetrics, "cashflowData">[]>(projectQueries.getMetrics);
   return {
@@ -76,6 +83,7 @@ export async function getMetrics(): Promise<Omit<DashboardMetrics, "cashflowData
 }
 
 export async function getProjectsSummary(): Promise<ProjectWithStats[]> {
+  if (isWebMode()) return webDb.getProjectsSummary();
   const db = await getDb();
   const rows = await db.select<RawProjectSummary[]>(projectQueries.getProjectsSummary);
   return rows.map((row) => ({
@@ -95,6 +103,7 @@ export async function getProjectsSummary(): Promise<ProjectWithStats[]> {
 }
 
 export async function getCashflowData(): Promise<CashflowPoint[]> {
+  if (isWebMode()) return webDb.getCashflowData();
   const db = await getDb();
   const rows = await db.select<RawCashflowRow[]>(transactionQueries.getCashflowData);
   return rows.map((row) => ({
@@ -106,6 +115,7 @@ export async function getCashflowData(): Promise<CashflowPoint[]> {
 }
 
 export async function getTasks(): Promise<TaskWithProject[]> {
+  if (isWebMode()) return webDb.getTasks();
   const db = await getDb();
   const rows = await db.select<RawTaskRow[]>(taskQueries.getAll);
   return rows.map((row) => ({
@@ -121,6 +131,7 @@ export async function getTasks(): Promise<TaskWithProject[]> {
 }
 
 export async function getTransactions(): Promise<TransactionWithProject[]> {
+  if (isWebMode()) return webDb.getTransactions();
   const db = await getDb();
   const rows = await db.select<RawTransactionRow[]>(transactionQueries.getAll);
   return rows.map((row) => ({
@@ -137,6 +148,7 @@ export async function getTransactions(): Promise<TransactionWithProject[]> {
 }
 
 export async function createProject(input: ProjectInput): Promise<void> {
+  if (isWebMode()) return webDb.createProject(input);
   const db = await getDb();
   await db.execute(projectQueries.insert, [
     newId(),
@@ -151,6 +163,7 @@ export async function createProject(input: ProjectInput): Promise<void> {
 }
 
 export async function updateProject(id: string, input: ProjectInput): Promise<void> {
+  if (isWebMode()) return webDb.updateProject(id, input);
   const db = await getDb();
   await db.execute(projectQueries.update, [
     input.name,
@@ -165,6 +178,7 @@ export async function updateProject(id: string, input: ProjectInput): Promise<vo
 }
 
 export async function deleteProject(id: string): Promise<void> {
+  if (isWebMode()) return webDb.deleteProject(id);
   const db = await getDb();
   await db.execute(projectQueries.deleteTasks, [id]);
   await db.execute(projectQueries.deleteTransactions, [id]);
@@ -172,6 +186,7 @@ export async function deleteProject(id: string): Promise<void> {
 }
 
 export async function createTask(input: TaskInput): Promise<void> {
+  if (isWebMode()) return webDb.createTask(input);
   const db = await getDb();
   await db.execute(taskQueries.insert, [
     newId(),
@@ -185,6 +200,7 @@ export async function createTask(input: TaskInput): Promise<void> {
 }
 
 export async function updateTask(id: string, input: TaskInput): Promise<void> {
+  if (isWebMode()) return webDb.updateTask(id, input);
   const db = await getDb();
   await db.execute(taskQueries.update, [
     input.title,
@@ -198,11 +214,13 @@ export async function updateTask(id: string, input: TaskInput): Promise<void> {
 }
 
 export async function deleteTask(id: string): Promise<void> {
+  if (isWebMode()) return webDb.deleteTask(id);
   const db = await getDb();
   await db.execute(taskQueries.delete, [id]);
 }
 
 export async function createTransaction(input: TransactionInput): Promise<void> {
+  if (isWebMode()) return webDb.createTransaction(input);
   const db = await getDb();
   await db.execute(transactionQueries.insert, [
     newId(),
@@ -217,6 +235,7 @@ export async function createTransaction(input: TransactionInput): Promise<void> 
 }
 
 export async function updateTransaction(id: string, input: TransactionInput): Promise<void> {
+  if (isWebMode()) return webDb.updateTransaction(id, input);
   const db = await getDb();
   await db.execute(transactionQueries.update, [
     input.date,
@@ -231,6 +250,7 @@ export async function updateTransaction(id: string, input: TransactionInput): Pr
 }
 
 export async function deleteTransaction(id: string): Promise<void> {
+  if (isWebMode()) return webDb.deleteTransaction(id);
   const db = await getDb();
   await db.execute(transactionQueries.delete, [id]);
 }
