@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { Sidebar } from "@/features/dashboard/components/Sidebar";
 import { useUIStore } from "@/features/dashboard/store/uiStore";
+import { ToastHost } from "@/shared/components/ToastHost";
 
 const DashboardPage = lazy(() => import("@/features/dashboard/DashboardPage"));
 const ProjectsPage = lazy(() => import("@/features/projects/ProjectsPage"));
@@ -35,6 +36,7 @@ export function AppRoutes() {
           </Routes>
         </Suspense>
       </main>
+      <ToastHost />
     </div>
   );
 }

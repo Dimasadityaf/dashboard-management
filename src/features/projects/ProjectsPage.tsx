@@ -3,10 +3,12 @@ import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { createProject, deleteProject, updateProject } from "@/api/db";
 import { useDashboardStore } from "@/features/dashboard/store/dashboardStore";
+import { useUIStore } from "@/features/dashboard/store/uiStore";
 import type { ProjectInput, ProjectWithStats } from "@/features/dashboard/types";
 import { Badge, getProjectStatusBadge } from "@/shared/components/Badge";
 import { Button } from "@/shared/components/Button";
 import { Card } from "@/shared/components/Card";
+import { DataFeedback } from "@/shared/components/DataFeedback";
 import {
   inputClass,
   labelClass,
@@ -42,6 +44,7 @@ function formatDisplayDate(value: string): string {
 export default function ProjectsPage() {
   const projects = useDashboardStore((state) => state.projectsSummary);
   const fetchAll = useDashboardStore((state) => state.fetchAll);
+  const showToast = useUIStore((state) => state.showToast);
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ProjectInput>(emptyForm);
@@ -96,6 +99,7 @@ export default function ProjectsPage() {
         await createProject(form);
       }
       await fetchAll();
+      showToast(editingId ? "Project updated." : "Project created.");
       closeForm();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save project.");
@@ -108,8 +112,10 @@ export default function ProjectsPage() {
     if (!window.confirm(`Delete project "${project.name}"?`)) return;
     try {
       await deleteProject(project.id);
-    } finally {
       await fetchAll();
+      showToast("Project deleted.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to delete project.", "error");
     }
   };
 
@@ -125,6 +131,8 @@ export default function ProjectsPage() {
           New Project
         </Button>
       </header>
+
+      <DataFeedback hasData={projects.length > 0} />
 
       {formOpen && (
         <Card variant="default" padding="none" className="p-5">

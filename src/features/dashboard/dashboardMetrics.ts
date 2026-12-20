@@ -82,7 +82,7 @@ export interface DashboardView {
   cashflow: ChartPoint[];
   financeBudget: FinanceBudget;
   todos: TodoDisplay[];
-  calendarEventDays: number[];
+  calendarEventDates: string[];
   budget: BudgetSummary;
 }
 
@@ -218,17 +218,17 @@ export function buildDashboardView(input: {
     transactions: recentTransactions,
   };
 
-  const eventDays = new Set<number>();
+  const eventDates = new Set<string>();
   for (const task of tasks) {
     const date = parseLocalDate(task.deadline);
-    if (date && task.status !== "done" && format(date, "yyyy-MM") === currentMonth) {
-      eventDays.add(date.getDate());
+    if (date && task.status !== "done") {
+      eventDates.add(format(date, "yyyy-MM-dd"));
     }
   }
   for (const project of activeProjects) {
     const date = parseLocalDate(project.deadline);
-    if (date && format(date, "yyyy-MM") === currentMonth) {
-      eventDays.add(date.getDate());
+    if (date) {
+      eventDates.add(format(date, "yyyy-MM-dd"));
     }
   }
 
@@ -287,8 +287,19 @@ export function buildDashboardView(input: {
     projects,
     cashflow,
     financeBudget,
-    todos: tasks.map(toTodoDisplay),
-    calendarEventDays: [...eventDays].sort((a, b) => a - b),
+    // Open tasks without a deadline (e.g. quick-add) stay at the top of the dashboard list.
+    todos: [...tasks]
+      .sort((a, b) => {
+        const aDone = a.status === "done" ? 1 : 0;
+        const bDone = b.status === "done" ? 1 : 0;
+        if (aDone !== bDone) return aDone - bDone;
+        if (aDone === 0 && (a.deadline === null) !== (b.deadline === null)) {
+          return a.deadline === null ? -1 : 1;
+        }
+        return 0;
+      })
+      .map(toTodoDisplay),
+    calendarEventDates: [...eventDates].sort(),
     budget,
   };
 }

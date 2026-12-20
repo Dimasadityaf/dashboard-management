@@ -3,6 +3,7 @@ import { CashflowChart } from "@/features/dashboard/components/CashflowChart";
 import { buildDashboardView } from "@/features/dashboard/dashboardMetrics";
 import { useDashboardStore } from "@/features/dashboard/store/dashboardStore";
 import { Card } from "@/shared/components/Card";
+import { DataFeedback } from "@/shared/components/DataFeedback";
 import { pageContainerClass } from "@/shared/components/formStyles";
 import { formatRupiah } from "@/shared/utils/formatRupiah";
 
@@ -46,6 +47,15 @@ export default function AnalyticsPage() {
           Cashflow, spending categories, and project progress at a glance.
         </p>
       </header>
+
+      <DataFeedback
+        hasData={
+          Boolean(metrics) ||
+          projectsSummary.length > 0 ||
+          transactions.length > 0 ||
+          tasks.length > 0
+        }
+      />
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Card variant="default" padding="none" className="p-4">

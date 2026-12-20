@@ -3,10 +3,12 @@ import { Plus } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { createTransaction, deleteTransaction, updateTransaction } from "@/api/db";
 import { useDashboardStore } from "@/features/dashboard/store/dashboardStore";
+import { useUIStore } from "@/features/dashboard/store/uiStore";
 import type { TransactionInput, TransactionWithProject } from "@/features/dashboard/types";
 import { Badge } from "@/shared/components/Badge";
 import { Button } from "@/shared/components/Button";
 import { Card } from "@/shared/components/Card";
+import { DataFeedback } from "@/shared/components/DataFeedback";
 import {
   inputClass,
   labelClass,
@@ -39,6 +41,7 @@ export default function FinancePage() {
   const projects = useDashboardStore((state) => state.projectsSummary);
   const metrics = useDashboardStore((state) => state.metrics);
   const fetchAll = useDashboardStore((state) => state.fetchAll);
+  const showToast = useUIStore((state) => state.showToast);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -107,6 +110,7 @@ export default function FinancePage() {
         await createTransaction(input);
       }
       await fetchAll();
+      showToast(editingId ? "Transaction updated." : "Transaction added.");
       closeForm();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save transaction.");
@@ -119,8 +123,10 @@ export default function FinancePage() {
     if (!window.confirm(`Delete transaction "${transaction.description}"?`)) return;
     try {
       await deleteTransaction(transaction.id);
-    } finally {
       await fetchAll();
+      showToast("Transaction deleted.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to delete transaction.", "error");
     }
   };
 
@@ -141,6 +147,8 @@ export default function FinancePage() {
           New Transaction
         </Button>
       </header>
+
+      <DataFeedback hasData={transactions.length > 0 || projects.length > 0} />
 
       <section className="grid gap-4 md:grid-cols-3">
         <Card variant="default" padding="none" className="p-4">

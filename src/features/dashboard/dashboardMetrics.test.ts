@@ -142,7 +142,35 @@ describe("buildDashboardView", () => {
         tag: { label: "Done", tone: "neutral" },
       },
     ]);
-    expect(view.calendarEventDays).toContain(new Date().getDate());
+    expect(view.calendarEventDates).toContain(todayKey);
+  });
+
+  it("keeps open tasks without a deadline (quick-add) at the top of the to-do list", () => {
+    const view = buildDashboardView({
+      metrics,
+      projectsSummary,
+      cashflowData,
+      tasks: [
+        ...tasks,
+        {
+          id: "quick",
+          title: "Quick added task",
+          description: null,
+          status: "todo" as const,
+          priority: "sedang" as const,
+          deadline: null,
+          projectId: null,
+          projectName: null,
+        },
+      ],
+      transactions,
+    });
+
+    expect(view.todos.map((todo) => todo.title)).toEqual([
+      "Quick added task",
+      "Homepage redesign",
+      "Design system setup",
+    ]);
   });
 
   it("flags over budget when expenses exceed income", () => {

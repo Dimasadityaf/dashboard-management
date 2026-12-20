@@ -10,6 +10,7 @@
 - **Tech Stack**: Tauri 2 + React 19 + TypeScript + Vite 8 + Tailwind CSS 3 + Zustand 4 + React Router v6 + Recharts 2 + date-fns 3 + lucide-react + Biome 2 + Vitest
 
 > Status: semua halaman pada tabel di bawah sudah diimplementasikan dengan data SQLite. Acuan visual UI: `UI.jpg` (tema gelap near-black, aksen oranye `#ff4f2a`, label UI bahasa Inggris).
+> Rilis 1.1.0 menambahkan ikon & metadata FlowSpace, perbaikan UX/state (quick-add, loading/error, toast), search global TopBar, kalender multi-bulan, dan notifikasi lonceng.
 
 ---
 
@@ -31,8 +32,9 @@
 - Kategori custom
 - Sort/filter/pagination daftar transaksi atau tugas
 - Drag-drop urutan tugas / Kanban
-- Kotak search di TopBar (masih dekoratif; belum ada pencarian global)
-- Notifikasi (ikon Bell hanya link ke `/todos`)
+- CI/CD, tes E2E CRUD otomatis, code-sign installer
+
+> Sudah ada sejak v1.1: search global TopBar, notifikasi lonceng (deadline dekat/overdue & over budget), kalender multi-bulan, loading/error state, toast.
 
 ---
 
@@ -44,7 +46,7 @@
 - Navigasi (6 item, English): Dashboard, Projects, Finances, Tasks & To-Do, Analytics, Settings.
 - Footer sidebar: kartu profil (nama + plan) yang bisa diklik ke Settings.
 - Area konten `flex-1` dengan scroll vertikal.
-- Halaman Dashboard memakai TopBar: sapaan "Good morning, {nama}!", tanggal hari ini, search box (dekoratif), ikon Bell & Calendar, tombol **Create Now** (dropdown ke New Project / New Transaction / New Task).
+- Halaman Dashboard memakai TopBar: sapaan "Good morning, {nama}!", tanggal hari ini, search box global (cari proyek/transaksi/tugas dari data SQLite, maks 8 hasil, klik membuka halaman terkait, shortcut `/` fokus dan Esc menutup hasil), ikon Bell dengan dropdown notifikasi (deadline tugas/proyek ≤ 7 hari termasuk overdue + status over budget bulan ini), ikon Calendar → `/`, tombol **Create Now** (dropdown ke New Project / New Transaction / New Task).
 
 ### Dashboard Sections (mengikuti `UI.jpg`)
 1. **Top Row – Quick Summary Metrics** (grid 3 kartu):
@@ -56,7 +58,7 @@
    - **Cashflow & Budgeting**: AreaChart Income vs Expenses 6 bulan (label bulan English: Jul–Dec) + tooltip Rupiah; panel kanan Finance budget (net bulan ini, % expense/income) + 3 transaksi terbaru.
 3. **Smart To-Do List & Productivity** (grid 3 kolom):
    - **Your To-Do List**: filter All / High Priority / Projects / Personal, maksimal 5 baris, checkbox toggle (persist ke SQLite), quick add dengan pilihan prioritas Low/Medium/High.
-   - **Upcoming Deadlines**: kalender bulan berjalan, hari dengan event (deadline tugas belum selesai / proyek aktif) bergaris bawah, klik tanggal memilih hari.
+   - **Upcoming Deadlines**: kalender dengan navigasi bulan sebelumnya/berikutnya, hari dengan event (deadline tugas belum selesai / proyek aktif) bergaris bawah, klik tanggal memilih hari.
    - **Financial Budget Meter**: Monthly Expenses / Income, progress bar, persentase, status "On Track"/"Over Budget", top 3 kategori pengeluaran bulan ini + Remaining.
 
 ### Halaman Lain
@@ -65,6 +67,8 @@
 - **Tasks & To-Do**: form tugas (title, project opsional/Personal, status To Do/In Progress/Done, priority Low/Medium/High, deadline opsional, description); list dengan checkbox, status, badge prioritas, edit/delete.
 - **Analytics**: kartu Income/Expenses/Net 6 bulan + Task completion; CashflowChart; Expenses by Category (bulan berjalan); Project Progress.
 - **Settings**: form profil (Display name, Plan label) — tersimpan permanen via `uiStore` persist; About & Local Data (nama app, storage, jumlah projects/tasks/transactions dari SQLite).
+- **Feedback & state (v1.1)**: setiap halaman menampilkan `Loading data...` saat pengambilan awal dan banner `Failed to load data: ...` bila query gagal; simpan/hapus menampilkan toast singkat (auto-hilang 3 detik, role status/alert, bisa ditutup).
+- **Ikon & identitas (v1.1)**: ikon FlowSpace (kotak gelap + huruf F oranye) di `src-tauri/icons/`; metadata Cargo `name = "flowspace"`, versi 1.1.0, `description`, `authors`.
 
 ### Theme (Dark Only) — nilai aktual `src/index.css`
 | Token | Value | Usage |
@@ -230,7 +234,8 @@ src/
 
 ### State Management (Zustand)
 - `dashboardStore`: `metrics`, `projectsSummary`, `cashflowData`, `tasks`, `transactions`, `loading`, `error`, `fetchAll()`, `reset()`. Tidak dipersist.
-- `uiStore` (persist `flowspace-ui`): `isCollapsed`, `profileName`, `profilePlan`, `toggleSidebar`, `setSidebarCollapsed`, `setProfile`. Hanya preferensi UI yang dipersist.
+- `uiStore` (persist `flowspace-ui`): `isCollapsed`, `profileName`, `profilePlan`, `toggleSidebar`, `setSidebarCollapsed`, `setProfile`, `toast`, `showToast`, `dismissToast`. Hanya preferensi UI yang dipersist (toast tidak).
+- Notifikasi dihitung di `notifications.ts` (`buildNotifications`), pencarian di `globalSearch.ts` (`searchEverything`); kalender memakai `calendarEventDates` (tanggal ISO) dari `buildDashboardView`.
 - Data diambil lewat `tauri-plugin-sql` langsung di `api/db.ts` (tanpa `invoke` custom).
 
 ### Migration Strategy
@@ -256,10 +261,18 @@ src/
 - [x] Hapus proyek membersihkan `project_id` di tasks/transactions
 
 ### Build & Config
-- [x] `npm run tauri build` menghasilkan installer `FlowSpace_0.1.0_x64_en-US.msi` & `FlowSpace_0.1.0_x64-setup.exe`
+- [x] `npm run tauri build` menghasilkan installer `FlowSpace_1.1.0_x64_en-US.msi` & `FlowSpace_1.1.0_x64-setup.exe`
 - [x] Biome pass (`npm run lint`)
 - [x] TypeScript strict pass (`npx tsc --noEmit`, tanpa `any`)
-- [x] Vitest + RTL: 20 tes lolos; coverage statements 64,87%, store + utils > 50%
+- [x] Vitest + RTL: 34 tes lolos (8 file); coverage statements 73,59%
+
+### Acceptance Criteria (v1.1)
+- [x] Ikon FlowSpace terpasang di jendela/taskbar/installer; metadata Cargo bukan bawaan scaffold
+- [x] Quick-add Dashboard langsung tampil di To-Do List
+- [x] Loading state, error state, dan toast simpan/hapus ada di semua halaman
+- [x] Search global TopBar mencocokkan proyek/transaksi/tugas dari SQLite; `/` fokus, Esc menutup
+- [x] Kalender bisa pindah bulan dan menandai event di bulan yang tepat
+- [x] Lonceng menampilkan deadline ≤ 7 hari (termasuk overdue) dan over budget; klik membuka halaman terkait
 
 ---
 
@@ -267,9 +280,9 @@ src/
 
 | Phase | Features |
 |-------|----------|
-| **v1.1** | CSV import transaksi, sort/filter/pagination list, search global |
-| **v1.2** | Drag-drop to-do, kalender multi-bulan / filter tanggal, notifikasi |
-| **v1.3** | Backup/restore database, kategori custom, export laporan |
+| **v1.1** ✅ | Ikon & metadata, quick-add fix, loading/error/toast, search global, kalender multi-bulan, notifikasi |
+| **v1.2** | CSV import transaksi, sort/filter/pagination, backup/restore database, kategori custom |
+| **v1.3** | Drag-drop to-do / Kanban, export laporan, CI/CD, tes E2E CRUD, code-sign installer |
 | **v2.0** | Sinkronisasi cloud (opsional), plugin, mobile |
 
 ---

@@ -559,6 +559,87 @@
 
 ---
 
+# Fase v1.1 — Perbaikan & Post-MVP
+
+> Ditambahkan setelah rilis 0.1.0; selesai di rilis 1.1.0 (2026-12-20). Format tiap tiket sama dengan T01–T26.
+
+## V01 — Ikon & identitas aplikasi
+
+**Tujuan:** Aplikasi terlihat sebagai produk FlowSpace, bukan template Tauri.
+
+**Langkah kerja:**
+1. Buat ikon FlowSpace (sumber `assets/icon.svg` → `assets/icon.png`) dan generate ulang `src-tauri/icons/` dengan `npx tauri icon`.
+2. Perbarui `src-tauri/Cargo.toml`: `name = "flowspace"`, `description`, `authors`.
+
+**Acceptance criteria:**
+- [x] Ikon baru tampil di jendela, taskbar, dan installer.
+- [x] Metadata `Cargo.toml` tidak lagi berisi nilai bawaan scaffold.
+- [x] `npm run tauri build` berhasil menghasilkan MSI & NSIS.
+
+**Bergantung pada:** tidak ada
+**Ukuran:** S
+
+---
+
+## V02 — Perbaikan UX Dashboard & state
+
+**Tujuan:** Tugas quick-add langsung terlihat; semua halaman punya loading, error, dan feedback.
+
+**Langkah kerja:**
+1. Pastikan tugas hasil quick-add Dashboard terlihat di To-Do List (urutkan tugas terbaru di atas).
+2. Tampilkan loading state dan error state di Projects, Finances, Tasks, Analytics, Settings.
+3. Tambah toast sukses/gagal untuk simpan dan hapus.
+
+**Acceptance criteria:**
+- [x] Quick-add dari Dashboard langsung terlihat tanpa pindah halaman.
+- [x] Semua halaman menampilkan loading saat data diambil dan pesan error saat gagal.
+- [x] Simpan/hapus menampilkan notifikasi singkat.
+
+**Bergantung pada:** tidak ada
+**Ukuran:** M
+
+---
+
+## V03 — Search global TopBar
+
+**Tujuan:** Kotak search benar-benar berfungsi.
+
+**Langkah kerja:**
+1. Search mencocokkan nama/deskripsi proyek, deskripsi/kategori transaksi, dan judul/deskripsi tugas dari store.
+2. Tampilkan hasil dropdown dengan link ke halaman terkait.
+3. Shortcut `/` memfokuskan kotak search; Esc menutup hasil.
+
+**Acceptance criteria:**
+- [x] Mengetik kata kunci menampilkan hasil proyek/transaksi/tugas yang relevan.
+- [x] Klik hasil membuka halaman terkait.
+- [x] Shortcut `/` dan Esc berfungsi.
+- [x] Data yang dicari memakai data SQLite, bukan placeholder.
+
+**Bergantung pada:** tidak ada
+**Ukuran:** M
+
+---
+
+## V04 — Kalender multi-bulan & notifikasi
+
+**Tujuan:** Deadline lintas bulan terlihat dan lonceng menampilkan peringatan nyata.
+
+**Langkah kerja:**
+1. `UpcomingDeadlines`: tombol bulan sebelumnya/berikutnya, tandai hari event dari tugas & proyek.
+2. Lonceng di TopBar: dropdown berisi deadline dekat (≤ 7 hari) dan status over budget.
+3. Klik item notifikasi membuka halaman terkait.
+
+**Acceptance criteria:**
+- [x] Kalender bisa pindah bulan dan event muncul di bulan yang tepat.
+- [x] Lonceng menampilkan daftar deadline dekat dan/atau over budget.
+- [x] Klik notifikasi membuka halaman terkait.
+- [x] Tidak ada error saat data kosong.
+
+**Bergantung pada:** V02
+**Ukuran:** M
+
+---
+
 ## Ringkasan Tiket
 
 | ID | Judul | Ukuran | Bergantung pada |
@@ -590,3 +671,7 @@
 | T24 | Halaman placeholder | S | T13, T17, T22b |
 | T25 | Verifikasi migrasi & seed data | S | T06, T09, T23 |
 | T26 | Verifikasi akhir & build MSI | M | T23, T24, T25 |
+| V01 | Ikon & identitas aplikasi | S | tidak ada |
+| V02 | Perbaikan UX Dashboard & state | M | tidak ada |
+| V03 | Search global TopBar | M | tidak ada |
+| V04 | Kalender multi-bulan & notifikasi | M | V02 |

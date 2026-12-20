@@ -1,7 +1,7 @@
-# FlowSpace Desktop - Technical Specification (v1.0)
+# FlowSpace Desktop - Technical Specification (v1.1)
 
 > Source: PRD.md + CONTEXT.md | Scope: **semua halaman** (Dashboard, Projects, Finances, Tasks & To-Do, Analytics, Settings)
-> Status: terimplementasi dan terverifikasi (20 tes lolos, build installer `FlowSpace_0.1.0`).
+> Status: terimplementasi dan terverifikasi (34 tes lolos, 8 file, build installer `FlowSpace_1.1.0`).
 
 ---
 
@@ -19,7 +19,7 @@ src/
 │   ├── dashboard/
 │   │   ├── components/
 │   │   │   ├── Sidebar.tsx           # 6 nav item, collapse 280/72px, profil
-│   │   │   ├── TopBar.tsx            # sapaan, tanggal, search (dekoratif), Bell, Calendar, Create Now
+│   │   │   ├── TopBar.tsx            # sapaan, tanggal, search global, dropdown Bell, Calendar, Create Now
 │   │   │   ├── MetricCard.tsx        # kartu pembungkus (title + children)
 │   │   │   ├── SummaryMetrics.tsx    # 3 kartu ringkasan + Sparkline
 │   │   │   ├── ProgressRing.tsx      # SVG ring
@@ -27,15 +27,17 @@ src/
 │   │   │   ├── ProjectCardList.tsx   # maks 3 proyek aktif
 │   │   │   ├── CashflowChart.tsx     # AreaChart 6 bulan + Finance budget panel
 │   │   │   ├── TodoList.tsx          # filter, checkbox, quick add
-│   │   │   ├── UpcomingDeadlines.tsx # kalender bulan berjalan
+│   │   │   ├── UpcomingDeadlines.tsx # kalender multi-bulan (prev/next) + tanda event
 │   │   │   └── BudgetMeter.tsx       # expenses/income + kategori
 │   │   ├── hooks/
 │   │   │   ├── useDashboardMetrics.ts
 │   │   │   └── useProjectsSummary.ts
 │   │   ├── store/
 │   │   │   ├── dashboardStore.ts (+ dashboardStore.test.ts)
-│   │   │   └── uiStore.ts
+│   │   │   └── uiStore.ts              # + toast, showToast, dismissToast (toast tidak dipersist)
 │   │   ├── dashboardMetrics.ts (+ dashboardMetrics.test.ts)  # buildDashboardView
+│   │   ├── globalSearch.ts (+ globalSearch.test.ts)          # searchEverything
+│   │   ├── notifications.ts (+ notifications.test.ts)        # buildNotifications
 │   │   ├── DashboardPage.tsx
 │   │   └── types.ts
 │   ├── projects/ProjectsPage.tsx
@@ -48,6 +50,8 @@ src/
 │   │   ├── Button.tsx
 │   │   ├── Card.tsx
 │   │   ├── Badge.tsx
+│   │   ├── DataFeedback.tsx    # loading/error state semua halaman
+│   │   ├── ToastHost.tsx       # toast global (sukses/gagal)
 │   │   └── formStyles.ts        # inputClass, selectClass, labelClass, pageContainerClass
 │   ├── utils/
 │   │   ├── formatRupiah.ts (+ test)
@@ -76,6 +80,8 @@ src/
 - `PlaceholderPage.tsx` dan `dashboardData.ts` (mock) sudah dihapus.
 - `api/db.ts` memakai `tauri-plugin-sql` langsung, bukan `invoke`.
 - Form memakai controlled React state + validasi manual (tidak ada React Hook Form/Zod).
+- Ikon: sumber `assets/icon.svg` → `assets/icon.png` → `npx tauri icon` ke `src-tauri/icons/`; metadata `src-tauri/Cargo.toml`: package `flowspace` 1.1.0, description & authors FlowSpace.
+- `routes.tsx` merender `Sidebar` + `Suspense` route lazy + `ToastHost` global.
 
 ---
 
@@ -118,7 +124,7 @@ CREATE INDEX idx_transactions_type_date ON transactions(type, date);
 | **Footer** | Profil dari `useUIStore` (`profileName`, `profilePlan`) + link Settings |
 
 ### 3.2 TopBar & SummaryMetrics
-- `TopBar`: sapaan "Good morning, {firstName}!", tanggal `EEEE, MMM d, yyyy`, search box (dekoratif), ikon Bell → `/todos`, ikon Calendar → `/`, tombol **Create Now** (dropdown ke New Project / New Transaction / New Task).
+- `TopBar`: sapaan "Good morning, {firstName}!", tanggal `EEEE, MMM d, yyyy`, search box global (mencari nama/deskripsi proyek, deskripsi/kategori/catatan transaksi, judul/deskripsi tugas; maks 8 hasil; dropdown link ke `/projects`, `/finance`, `/todos`; shortcut `/` fokus, Esc membersihkan query & menutup menu), ikon Bell (dropdown notifikasi: deadline tugas/proyek aktif ≤ 7 hari termasuk overdue + status over budget bulan ini, item link ke halaman terkait), ikon Calendar → `/`, tombol **Create Now** (dropdown ke New Project / New Transaction / New Task).
 - `MetricCard` props: `title: string`, `children: ReactNode`.
 - `SummaryMetrics` props: `data: SummaryData` berisi 3 kartu:
   1. **Active Projects** — count proyek aktif, `{n} upcoming milestones` (tugas belum selesai dengan deadline ≥ hari ini), ProgressRing rata-rata progress.
@@ -147,8 +153,15 @@ CREATE INDEX idx_transactions_type_date ON transactions(type, date);
 | Komponen | Props | Detail |
 |---|---|---|
 | `TodoList` | `todos`, `onToggle(id, done)`, `onAdd(title, priority)` | filter All / High Priority / Projects / Personal; tampil maks 5 baris; checkbox; quick add + select prioritas Low/Medium/High |
-| `UpcomingDeadlines` | `eventDays?: number[]` | kalender bulan berjalan (Minggu–Sabtu), hari event bergaris bawah, klik memilih tanggal |
+| `UpcomingDeadlines` | `events?: string[]` (tanggal ISO unik dari `calendarEventDates`) | kalender multi-bulan (Minggu–Sabtu), tombol Previous/Next month, hari event bergaris bawah + `data-event="true"`, klik memilih tanggal |
 | `BudgetMeter` | `budget: BudgetSummary` | Monthly Expenses / Income, progress bar, persen, status On Track/Over Budget, top 3 kategori + Remaining |
+
+**Fitur v1.1 (state & feedback):**
+- `DataFeedback` (`hasData: boolean`) membaca `dashboardStore.loading/error`: menampilkan `role="status"` "Loading data..." saat fetch awal tanpa data, atau `role="alert"` "Failed to load data: {error}" saat gagal. Dipasang di Dashboard, Projects, Finances, Tasks, Analytics, Settings.
+- `ToastHost` membaca `uiStore.toast` (`{ id, message, tone: "success" | "error" }`), `showToast(message, tone?)` auto-hilang 3 detik, `dismissToast()`; dirender sekali di `routes.tsx`. Dipakai untuk simpan/hapus/quick-add/toggle/settings.
+- `buildNotifications({ metrics, projectsSummary, tasks, today? })` → `{ id, title, detail, to, tone }[]`: deadline tugas belum selesai & proyek aktif dengan selisih hari ≤ 7 (termasuk negatif/overdue), diurutkan paling mendesak; plus item over budget bila `expenseThisMonth > incomeThisMonth`.
+- `searchEverything(query, { projects, transactions, tasks }, limit = 8)` → `{ id, group, label, meta, to }[]`; pencarian case-insensitive, query kosong → `[]`.
+- Quick-add Dashboard membuat tugas `deadline: null`; `buildDashboardView` menaruh tugas terbuka tanpa deadline di atas daftar To-Do (Done tetap di bawah).
 
 ### 3.6 Types (`features/dashboard/types.ts`)
 
@@ -291,15 +304,18 @@ SQLite ──▶ api/db.ts ──▶ dashboardStore (Zustand) ──▶ buildDas
 
 Target: **>50% coverage** untuk store dan utils.
 
-File tes (20 tes, 5 file):
+File tes (34 tes, 8 file):
 - `src/features/dashboard/store/dashboardStore.test.ts` — `fetchAll()` memanggil 5 query & mengisi state, `reset()`, error handling.
-- `src/features/dashboard/dashboardMetrics.test.ts` — `buildDashboardView()` (summary, proyek, cashflow, budget, todos, kalender, over budget).
+- `src/features/dashboard/dashboardMetrics.test.ts` — `buildDashboardView()` (summary, proyek, cashflow, budget, todos, urutan quick-add, kalender, over budget).
+- `src/features/dashboard/globalSearch.test.ts` — `searchEverything()` query kosong, pencocokan proyek/transaksi/tugas, limit hasil.
+- `src/features/dashboard/notifications.test.ts` — `buildNotifications()` deadline dekat/overdue, urutan, abaikan tugas selesai/jauh, over budget.
+- `src/features/dashboard/components/UpcomingDeadlines.test.tsx` — navigasi bulan, tanda event, pilih tanggal, render tanpa event.
 - `src/shared/utils/formatRupiah.test.ts` — format Rupiah positif/0/negatif.
 - `src/shared/utils/dateHelpers.test.ts` — `formatDate`, `getMonthLabel`.
-- `src/app/App.test.tsx` — render Dashboard dengan data, toggle to-do memanggil `updateTask`, render Projects/Finances/Tasks, nav 6 item + toggle sidebar.
+- `src/app/App.test.tsx` — render Dashboard dengan data, toggle to-do memanggil `updateTask`, render Projects/Finances/Tasks, nav 6 item + toggle sidebar, search global TopBar + klik hasil, shortcut `/` & Esc, dropdown notifikasi (deadline + over budget) + navigasi, error state, loading state, toast simpan proyek.
 
-Coverage terakhir: statements **64,87%** (branches 57,97%, functions 59,56%, lines 63,84%).
-Tidak dites otomatis: komponen presentational murni, CRUD UI end-to-end (diuji manual di aplikasi release), migrasi (diverifikasi manual dengan DB baru).
+Coverage terakhir: statements **73,59%** (branches 66,08%, functions 69,77%, lines 72,81%).
+Tidak dites otomatis: komponen presentational murni, CRUD UI end-to-end lengkap (diuji manual di aplikasi release), migrasi (diverifikasi manual dengan DB baru).
 
 ---
 
@@ -314,7 +330,9 @@ Tidak dites otomatis: komponen presentational murni, CRUD UI end-to-end (diuji m
 | 14–16 | Komponen Dashboard, wiring routes, komposisi Dashboard | ✅ |
 | 17 | Halaman CRUD: Projects, Finances, Tasks, Analytics, Settings | ✅ |
 | 18–19 | Verifikasi migrasi & seed, tes, lint, typecheck | ✅ |
-| 20 | `npm run tauri build` → `FlowSpace_0.1.0_x64_en-US.msi` & `FlowSpace_0.1.0_x64-setup.exe` | ✅ |
+| 20 | `npm run tauri build` → `FlowSpace_1.1.0_x64_en-US.msi` & `FlowSpace_1.1.0_x64-setup.exe` | ✅ |
+| 21 | V01: ikon FlowSpace (`assets/icon.svg` → `icon.png` → `npx tauri icon`) + metadata Cargo/versi 1.1.0 | ✅ |
+| 22 | V02–V04: quick-add ordering, DataFeedback, ToastHost, search global, kalender multi-bulan, notifikasi lonceng | ✅ |
 
 ---
 
@@ -334,4 +352,7 @@ Tidak dites otomatis: komponen presentational murni, CRUD UI end-to-end (diuji m
 | 10 | Hapus proyek | Unlink `project_id` manual sebelum delete (FK pragma tidak aktif) |
 | 11 | Form | Controlled state + validasi manual (tanpa RHF/Zod) |
 | 12 | Installer | `productName: FlowSpace`, identifier `com.flowspace.desktop` |
-| 13 | Test scope | Store + utils + view model + App smoke test |
+| 13 | Test scope | Store + utils + view model + search/notifications + kalender + App integration test |
+| 14 | Ikon & metadata | Sumber `assets/icon.svg`/`icon.png`; Cargo package `flowspace`; versi `1.1.0` di package.json, Cargo.toml, tauri.conf.json |
+| 15 | Feedback & state | `DataFeedback` di semua halaman; `ToastHost` global via `uiStore.toast` (auto-hilang 3 detik) |
+| 16 | Search & notifikasi | Logika murni di `globalSearch.ts` dan `notifications.ts` (mudah dites); data dari `dashboardStore` (SQLite) |

@@ -3,10 +3,12 @@ import { Plus } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { createTask, deleteTask, updateTask } from "@/api/db";
 import { useDashboardStore } from "@/features/dashboard/store/dashboardStore";
+import { useUIStore } from "@/features/dashboard/store/uiStore";
 import type { TaskInput, TaskWithProject } from "@/features/dashboard/types";
 import { Badge, getTaskPriorityBadge } from "@/shared/components/Badge";
 import { Button } from "@/shared/components/Button";
 import { Card } from "@/shared/components/Card";
+import { DataFeedback } from "@/shared/components/DataFeedback";
 import {
   inputClass,
   labelClass,
@@ -58,6 +60,7 @@ export default function TasksPage() {
   const tasks = useDashboardStore((state) => state.tasks);
   const projects = useDashboardStore((state) => state.projectsSummary);
   const fetchAll = useDashboardStore((state) => state.fetchAll);
+  const showToast = useUIStore((state) => state.showToast);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -102,6 +105,7 @@ export default function TasksPage() {
         await createTask(input);
       }
       await fetchAll();
+      showToast(editingId ? "Task updated." : "Task created.");
       closeForm();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save task.");
@@ -113,7 +117,10 @@ export default function TasksPage() {
   const handleToggle = async (task: TaskWithProject) => {
     try {
       await updateTask(task.id, toInput(task, task.status === "done" ? "todo" : "done"));
-    } finally {
+      await fetchAll();
+      showToast(task.status === "done" ? "Task reopened." : "Task completed.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to update task.", "error");
       await fetchAll();
     }
   };
@@ -122,8 +129,10 @@ export default function TasksPage() {
     if (!window.confirm(`Delete task "${task.title}"?`)) return;
     try {
       await deleteTask(task.id);
-    } finally {
       await fetchAll();
+      showToast("Task deleted.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to delete task.", "error");
     }
   };
 
@@ -141,6 +150,8 @@ export default function TasksPage() {
           New Task
         </Button>
       </header>
+
+      <DataFeedback hasData={tasks.length > 0} />
 
       {formOpen && (
         <Card variant="default" padding="none" className="p-5">

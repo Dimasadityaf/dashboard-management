@@ -3,12 +3,14 @@ import { useDashboardStore } from "@/features/dashboard/store/dashboardStore";
 import { useUIStore } from "@/features/dashboard/store/uiStore";
 import { Button } from "@/shared/components/Button";
 import { Card } from "@/shared/components/Card";
+import { DataFeedback } from "@/shared/components/DataFeedback";
 import { inputClass, labelClass, pageContainerClass } from "@/shared/components/formStyles";
 
 export default function SettingsPage() {
   const profileName = useUIStore((state) => state.profileName);
   const profilePlan = useUIStore((state) => state.profilePlan);
   const setProfile = useUIStore((state) => state.setProfile);
+  const showToast = useUIStore((state) => state.showToast);
 
   const projects = useDashboardStore((state) => state.projectsSummary);
   const tasks = useDashboardStore((state) => state.tasks);
@@ -16,14 +18,13 @@ export default function SettingsPage() {
 
   const [name, setName] = useState(profileName);
   const [plan, setPlan] = useState(profilePlan);
-  const [saved, setSaved] = useState(false);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) return;
     setProfile(trimmed, plan.trim() || "Member");
-    setSaved(true);
+    showToast("Profile saved.");
   };
 
   return (
@@ -34,6 +35,8 @@ export default function SettingsPage() {
           Manage your profile and review local application data.
         </p>
       </header>
+
+      <DataFeedback hasData={projects.length > 0 || tasks.length > 0 || transactions.length > 0} />
 
       <div className="grid gap-4 xl:grid-cols-2">
         <Card variant="default" padding="none" className="p-5">
@@ -50,10 +53,7 @@ export default function SettingsPage() {
                 id="settings-name"
                 className={inputClass}
                 value={name}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  setSaved(false);
-                }}
+                onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
               />
             </div>
@@ -65,18 +65,10 @@ export default function SettingsPage() {
                 id="settings-plan"
                 className={inputClass}
                 value={plan}
-                onChange={(e) => {
-                  setPlan(e.target.value);
-                  setSaved(false);
-                }}
+                onChange={(e) => setPlan(e.target.value)}
                 placeholder="e.g. Pro Member"
               />
             </div>
-            {saved && (
-              <p role="status" className="text-xs text-status-success">
-                Profile saved.
-              </p>
-            )}
             <Button type="submit" size="sm" disabled={!name.trim()}>
               Save Profile
             </Button>
@@ -88,7 +80,7 @@ export default function SettingsPage() {
           <dl className="mt-4 space-y-3 text-xs">
             <div className="flex items-center justify-between gap-3">
               <dt className="text-fg-secondary">Application</dt>
-              <dd className="font-medium text-fg-primary">FlowSpace Desktop 0.1.0</dd>
+              <dd className="font-medium text-fg-primary">FlowSpace Desktop 1.1.0</dd>
             </div>
             <div className="flex items-center justify-between gap-3">
               <dt className="text-fg-secondary">Storage</dt>

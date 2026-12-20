@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="40%" r="62%">
+      <stop offset="0%" stop-color="#ff4f2a" stop-opacity="0.32"/>
+      <stop offset="55%" stop-color="#ff4f2a" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#ff4f2a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#17181c"/>
+      <stop offset="100%" stop-color="#0b0c0e"/>
+    </linearGradient>
+    <linearGradient id="markA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff7a52"/>
+      <stop offset="100%" stop-color="#ff4f2a"/>
+    </linearGradient>
+    <linearGradient id="markB" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff8f63"/>
+      <stop offset="100%" stop-color="#ff5a2e"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-20%" width="170%" height="160%">
+      <feDropShadow dx="0" dy="20" stdDeviation="24" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <rect x="24" y="24" width="976" height="976" rx="220" fill="url(#bg)"/>
+  <rect x="24" y="24" width="976" height="976" rx="220" fill="url(#glow)"/>
+  <rect x="44" y="44" width="936" height="936" rx="202" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="6"/>
+
+  <g transform="translate(333 252) skewX(-10)" filter="url(#shadow)">
+    <rect x="0" y="0" width="140" height="520" rx="28" fill="url(#markA)"/>
+    <rect x="0" y="0" width="450" height="134" rx="28" fill="url(#markB)"/>
+    <rect x="0" y="194" width="336" height="134" rx="28" fill="url(#markA)"/>
+  </g>
+</svg>

@@ -31,9 +31,11 @@ const NAV_ITEMS: { label: string; href: string; icon: LucideIcon }[] = [
 function LogoMark() {
   return (
     <svg viewBox="0 0 28 28" className="h-7 w-7 shrink-0" aria-hidden="true">
-      <path d="M4 3h9l-4 9H4l4-9Z" fill="#ff4f2a" />
-      <path d="M14 3h9l-7 14H8l6-14Z" fill="#ff6a48" opacity=".85" />
-      <path d="M7 16h11l-2 5H4l3-5Z" fill="#ff4f2a" opacity=".7" />
+      <g transform="translate(9.5 3.5) skewX(-10)">
+        <rect x="0" y="0" width="4.4" height="21" rx="1.2" fill="#ff5a2e" />
+        <rect x="0" y="0" width="14" height="4.6" rx="1.2" fill="#ff7a52" />
+        <rect x="0" y="7.6" width="10.2" height="4.6" rx="1.2" fill="#ff5a2e" />
+      </g>
     </svg>
   );
 }

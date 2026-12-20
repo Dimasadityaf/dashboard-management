@@ -8,7 +8,8 @@ Acuan visual: `UI.jpg` (tema gelap near-black, aksen oranye-merah `#ff4f2a`, lab
 Token warna aktual ada di `src/index.css`.
 
 ## Tech Stack
-- Tauri 2 (`productName`: FlowSpace)
+- Tauri 2 (`productName`: FlowSpace, package Cargo: `flowspace`, versi 1.1.0, identifier `com.flowspace.desktop`)
+- Ikon: `assets/icon.svg` → `assets/icon.png` → `npx tauri icon` ke `src-tauri/icons/`
 - React 19 + TypeScript + Vite
 - Tailwind CSS 3 + lucide-react
 - Recharts
@@ -26,19 +27,29 @@ Token warna aktual ada di `src/index.css`.
 - Input keuangan manual lewat form; CSV import belum dibuat (post-MVP)
 - Form memakai controlled React state + validasi manual (tanpa React Hook Form/Zod)
 - Tema gelap saja, mengikuti `UI.jpg`
+- Search global TopBar mencocokkan proyek, transaksi, dan tugas dari `dashboardStore` (data SQLite) via `searchEverything()`; shortcut `/` fokus, Esc menutup hasil
+- Notifikasi lonceng dihitung di `buildNotifications()`: deadline tugas/proyek ≤ 7 hari (termasuk overdue) + status over budget bulan ini
+- Kalender `UpcomingDeadlines` bisa pindah bulan; event memakai daftar tanggal ISO (`calendarEventDates`)
+- Loading/error setiap halaman lewat `DataFeedback`; feedback simpan/hapus/sukses/gagal lewat `ToastHost` (`uiStore.showToast`, auto-hilang 3 detik)
+- Quick-add Dashboard (`deadline: null`) diurutkan di atas To-Do List Dashboard agar langsung terlihat
+- Versi rilis 1.1.0 di `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`
 
 ## Komponen dari Desain
-Sidebar (6 item, collapsible 280px/72px), TopBar, MetricCard, SummaryMetrics (3 kartu),
-ProgressRing, ProjectCard, ProjectCardList, CashflowChart, TodoList, UpcomingDeadlines,
-BudgetMeter. Halaman: `ProjectsPage`, `FinancePage`, `TasksPage`, `AnalyticsPage`, `SettingsPage`.
+Sidebar (6 item, collapsible 280px/72px), TopBar (search global + dropdown notifikasi),
+MetricCard, SummaryMetrics (3 kartu), ProgressRing, ProjectCard, ProjectCardList,
+CashflowChart, TodoList, UpcomingDeadlines (multi-bulan), BudgetMeter, DataFeedback, ToastHost.
+Halaman: `ProjectsPage`, `FinancePage`, `TasksPage`, `AnalyticsPage`, `SettingsPage`.
+Modul logika: `dashboardMetrics.ts`, `globalSearch.ts`, `notifications.ts`.
 
 ## Status
-Semua tiket T01–T26 selesai. Verifikasi terakhir: lint bersih, typecheck lolos, 20 tes lolos,
-coverage statements 64,87%, build MSI & NSIS `FlowSpace_0.1.0` berhasil.
+Semua tiket T01–T26 dan V01–V04 selesai. Verifikasi terakhir (2026-12-20): lint bersih,
+typecheck lolos, 34 tes lolos (8 file), coverage statements 73,59%, build MSI & NSIS
+`FlowSpace_1.1.0` berhasil.
 
 ## Belum Ada (Post-MVP)
 - CSV import transaksi
 - Backup/restore database
 - Kategori custom
-- Sort/filter/pagination daftar transaksi
-- Kotak search di TopBar masih dekoratif
+- Sort/filter/pagination daftar transaksi & tugas
+- Drag-drop to-do / Kanban
+- CI/CD & code-sign installer

@@ -9,7 +9,9 @@ import { TopBar } from "@/features/dashboard/components/TopBar";
 import { UpcomingDeadlines } from "@/features/dashboard/components/UpcomingDeadlines";
 import { buildDashboardView } from "@/features/dashboard/dashboardMetrics";
 import { useDashboardStore } from "@/features/dashboard/store/dashboardStore";
+import { useUIStore } from "@/features/dashboard/store/uiStore";
 import type { TaskPriority, TaskWithProject } from "@/features/dashboard/types";
+import { DataFeedback } from "@/shared/components/DataFeedback";
 
 function SectionLabel({ id, children }: { id: string; children: ReactNode }) {
   return (
@@ -39,8 +41,8 @@ export default function DashboardPage() {
   const cashflowData = useDashboardStore((state) => state.cashflowData);
   const tasks = useDashboardStore((state) => state.tasks);
   const transactions = useDashboardStore((state) => state.transactions);
-  const error = useDashboardStore((state) => state.error);
   const fetchAll = useDashboardStore((state) => state.fetchAll);
+  const showToast = useUIStore((state) => state.showToast);
 
   const view = buildDashboardView({
     metrics,
@@ -55,6 +57,8 @@ export default function DashboardPage() {
     if (!task) return;
     try {
       await updateTask(id, toTaskInput(task, done ? "todo" : "done"));
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to update task.", "error");
     } finally {
       await fetchAll();
     }
@@ -70,6 +74,9 @@ export default function DashboardPage() {
         deadline: null,
         projectId: null,
       });
+      showToast("Task added.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to add task.", "error");
     } finally {
       await fetchAll();
     }
@@ -80,14 +87,9 @@ export default function DashboardPage() {
       <TopBar />
 
       <div className="space-y-6 px-8 pb-8 pt-4">
-        {error && (
-          <div
-            role="alert"
-            className="rounded-lg border border-status-danger/30 bg-status-danger/10 px-4 py-3 text-sm text-status-danger"
-          >
-            Failed to load data: {error}
-          </div>
-        )}
+        <DataFeedback
+          hasData={Boolean(metrics) || tasks.length > 0 || projectsSummary.length > 0}
+        />
 
         <section aria-labelledby="summary-heading">
           <SectionLabel id="summary-heading">Top Row – Quick Summary Metrics</SectionLabel>
@@ -110,7 +112,7 @@ export default function DashboardPage() {
             <div className="lg:col-span-2 xl:col-span-1">
               <TodoList todos={view.todos} onToggle={handleToggleTask} onAdd={handleAddTask} />
             </div>
-            <UpcomingDeadlines eventDays={view.calendarEventDays} />
+            <UpcomingDeadlines events={view.calendarEventDates} />
             <BudgetMeter budget={view.budget} />
           </div>
         </section>
