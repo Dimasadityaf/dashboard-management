@@ -9,8 +9,8 @@
 - **Architecture**: Offline penuh, data lokal SQLite
 - **Tech Stack**: Tauri 2 + React 19 + TypeScript + Vite 8 + Tailwind CSS 3 + Zustand 4 + React Router v6 + Recharts 2 + date-fns 3 + lucide-react + Biome 2 + Vitest
 
-> Status: semua halaman pada tabel di bawah sudah diimplementasikan dengan data SQLite. Acuan visual UI: `UI.jpg` (tema gelap near-black, aksen oranye `#ff4f2a`, label UI bahasa Inggris).
-> Rilis 1.1.0 menambahkan ikon & metadata FlowSpace, perbaikan UX/state (quick-add, loading/error, toast), search global TopBar, kalender multi-bulan, dan notifikasi lonceng.
+> Status: semua halaman pada tabel di bawah sudah diimplementasikan dengan data SQLite. Acuan visual UI: `design/flowspace-clean.png` (tema terang monokrom, label UI bahasa Indonesia).
+> Rilis 1.1.0 menambahkan ikon & metadata FlowSpace, perbaikan UX/state (quick-add, loading/error, toast), search global TopBar, kalender multi-bulan, dan notifikasi lonceng. Desain clean (V06, belum dirilis) mengganti kalender dengan daftar Tenggat berikutnya dan Perlu dikejar.
 > Mode web (V05): di browser biasa data disimpan di `localStorage` (`flowspace-web-db-v1`) lewat `src/api/webDb.ts` dengan seed contoh; jalankan `npm run dev:web`. Di Tauri tetap SQLite.
 
 ---
@@ -19,12 +19,12 @@
 
 | Page | Route | Isi | Status |
 |------|-------|-----|--------|
-| **Dashboard** | `/` | TopBar, 3 kartu ringkasan, ProjectCard list, CashflowChart + Finance Budget, TodoList, UpcomingDeadlines, BudgetMeter | ✅ |
-| **Projects** | `/projects` | List kartu proyek + Create / Edit / Delete | ✅ |
-| **Finances** | `/finance` | Ringkasan bulan berjalan + list transaksi + Create / Edit / Delete | ✅ |
-| **Tasks & To-Do** | `/todos` | List tugas + toggle selesai + Create / Edit / Delete | ✅ |
-| **Analytics** | `/analytics` | Total 6 bulan, task completion, grafik cashflow, pengeluaran per kategori, progress proyek | ✅ |
-| **Settings** | `/settings` | Profil (nama, plan label) + info data lokal | ✅ |
+| **Dashboard** | `/` | TopBar, Ringkasan, Arus kas, Progres, Tenggat berikutnya, Perlu dikejar + Tambah tugas, Proyek berjalan, Transaksi terakhir | ✅ |
+| **Proyek** | `/projects` | List kartu proyek + Create / Edit / Delete | ✅ |
+| **Keuangan** | `/finance` | Ringkasan bulan berjalan + list transaksi + Create / Edit / Delete | ✅ |
+| **Tugas** | `/todos` | List tugas + toggle selesai + Create / Edit / Delete | ✅ |
+| **Analitik** | `/analytics` | Total 6 bulan, task completion, grafik cashflow, pengeluaran per kategori, progress proyek | ✅ |
+| **Pengaturan** | `/settings` | Profil (nama, label paket) + info data lokal | ✅ |
 
 ### Belum Ada (Post-MVP)
 
@@ -35,62 +35,68 @@
 - Drag-drop urutan tugas / Kanban
 - CI/CD, tes E2E CRUD otomatis, code-sign installer
 
-> Sudah ada sejak v1.1: search global TopBar, notifikasi lonceng (deadline dekat/overdue & over budget), kalender multi-bulan, loading/error state, toast.
+> Sudah ada sejak v1.1: search global TopBar, notifikasi lonceng (tenggat dekat/terlambat & pengeluaran melebihi pemasukan), loading/error state, toast.
 
 ---
 
 ## UI/UX Specification
 
 ### Layout
-- Jendela desktop 1280×800 (`src-tauri/tauri.conf.json`), title **FlowSpace**.
-- Sidebar kiri tetap, collapsible: **280px** terbuka ↔ **72px** menciut (ikon saja), tersimpan di `localStorage`.
-- Navigasi (6 item, English): Dashboard, Projects, Finances, Tasks & To-Do, Analytics, Settings.
-- Footer sidebar: kartu profil (nama + plan) yang bisa diklik ke Settings.
-- Area konten `flex-1` dengan scroll vertikal.
-- Halaman Dashboard memakai TopBar: sapaan "Good morning, {nama}!", tanggal hari ini, search box global (cari proyek/transaksi/tugas dari data SQLite, maks 8 hasil, klik membuka halaman terkait, shortcut `/` fokus dan Esc menutup hasil), ikon Bell dengan dropdown notifikasi (deadline tugas/proyek ≤ 7 hari termasuk overdue + status over budget bulan ini), ikon Calendar → `/`, tombol **Create Now** (dropdown ke New Project / New Transaction / New Task).
+- Jendela desktop 1280×800 (`src-tauri/tauri.conf.json`), title **FlowSpace**. Dashboard muat tanpa scroll pada ukuran ini.
+- Latar abu-abu lembut (`src/assets/latar.svg`), jarak antar kartu 16px.
+- Sidebar mengambang berupa kartu putih, collapsible: **200px** terbuka ↔ **72px** menciut (ikon saja), tersimpan di `localStorage`. Tombol ciut muncul di tepi sidebar saat kursor di atasnya atau saat difokus.
+- Isi sidebar: logo F hitam + FlowSpace; Dashboard, Proyek, Keuangan, Tugas, Analitik; daftar Proyek aktif (maks 5); Pengaturan di bawah.
+- Area konten `flex-1` dengan scroll vertikal. Mulai lebar 1180px kartu tersusun seperti desain; di bawahnya kartu bertumpuk.
 
-### Dashboard Sections (mengikuti `UI.jpg`)
-1. **Top Row – Quick Summary Metrics** (grid 3 kartu):
-   - **Active Projects**: jumlah proyek aktif, label "Ongoing", "{n} upcoming milestones", ProgressRing rata-rata progress proyek aktif.
-   - **Today's Tasks**: jumlah tugas selesai / total, label "Completed", "{n} pending urgent" (prioritas `tinggi` belum selesai), ProgressRing persentase selesai.
-   - **Financial Health**: net bulan ini (`income - expense`), perubahan % vs bulan sebelumnya, sparkline 6 bulan, Income & Expenses bulan ini.
-2. **Projects & Finances**:
-   - **Current Projects**: maksimal 3 proyek aktif; tiap kartu: nama, progress bar + %, milestone (tugas terbuka terdekat), due date.
-   - **Cashflow & Budgeting**: AreaChart Income vs Expenses 6 bulan (label bulan English: Jul–Dec) + tooltip Rupiah; panel kanan Finance budget (net bulan ini, % expense/income) + 3 transaksi terbaru.
-3. **Smart To-Do List & Productivity** (grid 3 kolom):
-   - **Your To-Do List**: filter All / High Priority / Projects / Personal, maksimal 5 baris, checkbox toggle (persist ke SQLite), quick add dengan pilihan prioritas Low/Medium/High.
-   - **Upcoming Deadlines**: kalender dengan navigasi bulan sebelumnya/berikutnya, hari dengan event (deadline tugas belum selesai / proyek aktif) bergaris bawah, klik tanggal memilih hari.
-   - **Financial Budget Meter**: Monthly Expenses / Income, progress bar, persentase, status "On Track"/"Over Budget", top 3 kategori pengeluaran bulan ini + Remaining.
+### TopBar Dashboard
+- Sapaan sesuai jam ("Selamat pagi/siang/sore/malam, {nama}!") dan tanggal panjang ("Rabu, 23 Desember 2026").
+- **Buat baru**: menu ke Proyek baru, Transaksi baru, Tugas baru.
+- **Cari**: panel pencarian proyek/transaksi/tugas (maks 8 hasil, klik membuka halaman terkait); shortcut `/` membuka, Esc atau klik di luar menutup.
+- **Notifikasi**: tenggat tugas/proyek ≤ 7 hari termasuk terlambat, dan pengeluaran melebihi pemasukan; titik oranye saat ada isinya.
+- **Avatar** inisial: tautan ke Pengaturan.
+
+### Bagian Dashboard (mengikuti `design/flowspace-clean.png`)
+1. **Ringkasan** (kartu gelap): tugas selesai dari total, jumlah proyek aktif, serta Terbuka, Penting (prioritas tinggi belum selesai), dan Terlambat.
+2. **Arus kas**: garis Masuk dan Keluar 6 bulan, label nilai pemasukan dan penanda bulan berjalan, sisa uang bulan ini, tooltip Rupiah.
+3. **Progres**: tiga cincin, yaitu Tugas (selesai/total), Anggaran (pengeluaran/pemasukan bulan ini), Proyek (rata-rata progres proyek aktif); tombol Lihat analitik.
+4. **Tenggat berikutnya**: 4 tugas terbuka dengan tenggat terdekat mulai hari ini, checkbox untuk menyelesaikan, jumlah total.
+5. **Perlu dikejar**: jumlah tugas terlambat dan 2 yang paling lama, tombol Selesai; kartu **Tambah tugas** yang berubah menjadi form singkat.
+6. **Proyek berjalan**: 2 proyek aktif dengan tenggat terdekat: rasio tugas, tugas berikutnya, anggaran terpakai.
+7. **Transaksi terakhir**: 3 transaksi terbaru dan tautan ke Keuangan.
 
 ### Halaman Lain
-- **Projects**: form (nama, status Active/Completed/Stopped, start date, deadline, total budget, warna dari palette, deskripsi), kartu proyek menampilkan progress dari task, budget terpakai/total, deadline, tombol Edit/Delete (dengan konfirmasi).
-- **Finances**: 3 kartu ringkasan (Income, Expenses, Net bulan ini); form transaksi (date, description, type Expense/Income, amount, category sesuai tipe, project opsional, notes); list dengan badge Income/Expense, edit/delete.
-- **Tasks & To-Do**: form tugas (title, project opsional/Personal, status To Do/In Progress/Done, priority Low/Medium/High, deadline opsional, description); list dengan checkbox, status, badge prioritas, edit/delete.
-- **Analytics**: kartu Income/Expenses/Net 6 bulan + Task completion; CashflowChart; Expenses by Category (bulan berjalan); Project Progress.
-- **Settings**: form profil (Display name, Plan label) — tersimpan permanen via `uiStore` persist; About & Local Data (nama app, storage, jumlah projects/tasks/transactions dari SQLite).
-- **Feedback & state (v1.1)**: setiap halaman menampilkan `Loading data...` saat pengambilan awal dan banner `Failed to load data: ...` bila query gagal; simpan/hapus menampilkan toast singkat (auto-hilang 3 detik, role status/alert, bisa ditutup).
-- **Ikon & identitas (v1.1)**: ikon FlowSpace (kotak gelap + huruf F oranye) di `src-tauri/icons/`; metadata Cargo `name = "flowspace"`, versi 1.1.0, `description`, `authors`.
+- **Proyek**: form (nama, status Aktif/Selesai/Dihentikan, tanggal mulai, tenggat, total anggaran, warna dari palette, deskripsi), kartu proyek dengan progres dari tugas, anggaran terpakai/total, tenggat, tombol Ubah/Hapus (dengan konfirmasi).
+- **Keuangan**: 3 kartu ringkasan (Pemasukan, Pengeluaran, Sisa bulan ini); form transaksi (tanggal, deskripsi, jenis, jumlah, kategori sesuai jenis, proyek opsional, catatan); daftar dengan badge Pemasukan/Pengeluaran, ubah/hapus.
+- **Tugas**: form (judul, proyek opsional/Pribadi, status Belum mulai/Dikerjakan/Selesai, prioritas Rendah/Sedang/Tinggi, tenggat opsional, deskripsi); daftar dengan checkbox, status, badge prioritas, ubah/hapus.
+- **Analitik**: Pemasukan/Pengeluaran/Sisa 6 bulan + Tugas selesai; Arus kas; Transaksi terakhir; Pengeluaran per kategori (bulan berjalan); Progres proyek.
+- **Pengaturan**: form profil (Nama tampilan, Label paket), tersimpan permanen via `uiStore` persist; Tentang dan data lokal (nama app, penyimpanan, jumlah proyek/tugas/transaksi).
+- **Feedback & state**: setiap halaman menampilkan `Memuat data...` saat pengambilan awal dan `Data gagal dimuat: ...` bila query gagal; simpan/hapus menampilkan toast (3 detik, atau 7 detik bila ada tombol aksi).
+- **Ikon & identitas**: ikon aplikasi (taskbar/installer) masih versi v1.1, kotak gelap + huruf F oranye di `src-tauri/icons/`; logo di dalam aplikasi berwarna hitam.
 
-### Theme (Dark Only) — nilai aktual `src/index.css`
-| Token | Value | Usage |
-|-------|-------|-------|
-| `--bg-primary` | #0b0c0e | Page background |
-| `--bg-surface` | #131416 | Cards, sidebar, input |
-| `--bg-elevated` | #1d1e22 | Hover, dropdown, tag netral |
-| `--fg-primary` | #f2f3f5 | Primary text |
-| `--fg-secondary` | #8b8d96 | Muted text |
-| `--accent-primary` | #ff4f2a | Primary actions, highlight, chart income |
-| `--accent-hover` | #ff6a48 | Hover, gradient |
-| `--border-default` | #24252a | Borders, dividers |
-| `--status-success` | #34c759 | Income, sukses |
-| `--status-warning` | #ff9f43 | Warning |
-| `--status-danger` | #ff5a3c | Danger, expenses, error |
-| `--status-info` | #4c9aff | Info |
+### Theme (terang saja), nilai aktual `src/index.css`
+Token disimpan sebagai channel RGB (`--bg-primary: 222 222 225`) dan dipakai lewat `rgb(var(--token) / <alpha>)`.
 
-- Chart expenses memakai `#b83a1d` (aksen gelap).
-- **Font**: `"Inter", "Segoe UI", system-ui, -apple-system, sans-serif`.
-- **Bahasa UI**: English; format uang Rupiah (`Rp 1.250.000`).
-- **Bentuk**: kartu `rounded-xl`/`rounded-lg`, border tipis, aksen glow oranye halus di kartu ringkasan.
+| Token | Hex | Usage |
+|-------|-----|-------|
+| `--bg-primary` | #DEDEE1 | Latar halaman |
+| `--bg-surface` | #FFFFFF | Kartu, sidebar, panel |
+| `--bg-elevated` | #EDEDEF | Kolom isian, jalur progres, hover, garis pemisah |
+| `--fg-primary` | #1D1D1F | Teks utama |
+| `--fg-secondary` | #56565C | Teks redup, cincin Anggaran |
+| `--accent-primary` | #242426 | Kartu gelap, tombol utama, menu aktif, garis Masuk |
+| `--accent-hover` | #3E3E42 | Hover tombol utama |
+| `--accent-muted` | #BDBDC3 | Teks redup di kartu gelap, kotak Terbuka |
+| `--border-default` | #C4C4C9 | Garis, avatar, kotak Penting |
+| `--border-strong` | #9C9CA3 | Checkbox, garis Keluar, cincin Proyek |
+| `--notice` | #FF4F2A | Titik notifikasi |
+| `--status-success` | #1E6B3A | Pemasukan, prioritas rendah |
+| `--status-warning` | #7A5200 | Prioritas sedang |
+| `--status-danger` | #B93210 | Terlambat, pengeluaran, hapus, error |
+| `--status-info` | #3D4A5C | Badge aktif/pemasukan |
+
+- **Font**: Inter Variable (dibundel), cadangan `"Segoe UI", system-ui`.
+- **Bahasa UI**: Indonesia; uang `Rp 1.250.000`, ringkas `4,7 jt`; tanggal `18 Des 2026`.
+- **Bentuk**: kartu radius 20–28px, tombol dan badge berbentuk pil.
 
 ### Component States
 Semua elemen interaktif: default, hover, focus-visible (ring `accent-primary`), active, disabled.
@@ -162,33 +168,33 @@ CREATE TABLE transactions (
 ### F1: Dashboard
 - `providers.tsx` memanggil `dashboardStore.fetchAll()` saat mount.
 - `buildDashboardView()` (`src/features/dashboard/dashboardMetrics.ts`) mengubah data store menjadi view model Dashboard.
-- Checkbox to-do dan quick add langsung menulis ke SQLite lalu `fetchAll()`.
-- Batasan: quick add tugas tanpa deadline dari Dashboard tersimpan dan menambah count, tetapi tidak muncul di 5 baris teratas To-Do List (maksimal 5 baris).
+- Checkbox, tombol "Selesai", dan form "Tambah tugas" langsung menulis ke database lalu `fetchAll()`; toast "Tugas selesai." menyediakan "Urungkan".
+- Batasan: tugas tanpa tenggat menambah hitungan Terbuka, tetapi tidak tampil di Tenggat berikutnya. Karena itu form mengisi tenggat hari ini secara default.
 
-### F2: Projects
+### F2: Proyek
 - Form validasi manual: nama, start date, deadline wajib; budget ≥ 0.
 - Edit mempertahankan `description` dan `startDate` dari data proyek.
-- Status workflow bebas lewat select (Active/Completed/Stopped).
+- Status workflow bebas lewat select (Aktif/Selesai/Dihentikan).
 - Progress = persentase tugas `done`; budget terpakai = total transaksi `pengeluaran` tertaut proyek.
 
-### F3: Finances
+### F3: Keuangan
 - Form manual: Tanggal, Deskripsi, Jumlah, Tipe, Kategori (berubah sesuai tipe), Catatan, Project (opsional).
 - Validasi: amount > 0, date/description/category wajib.
 - List transaksi urut tanggal terbaru; edit/delete dengan konfirmasi.
 - CSV import belum tersedia.
 
-### F4: Tasks & To-Do
+### F4: Tugas
 - Form: title (wajib), project (opsional), status, priority, deadline, description.
-- Quick add dari Dashboard: title + priority, status `todo`, tanpa deadline, tanpa proyek (Personal).
-- Toggle selesai dari list Tasks maupun TodoList Dashboard.
+- Tambah cepat dari Dashboard: judul + tenggat (default hari ini, boleh kosong) + prioritas, status `todo`, tanpa proyek (Pribadi).
+- Toggle selesai dari halaman Tugas; menyelesaikan tugas juga bisa dari Tenggat berikutnya dan Perlu dikejar di Dashboard.
 
-### F5: Analytics
-- Total income/expenses/net 6 bulan dari `cashflowData`.
-- Expenses by Category bulan berjalan dari transaksi `pengeluaran`.
-- Project Progress dari `projectsSummary`.
+### F5: Analitik
+- Total pemasukan/pengeluaran/sisa 6 bulan dari `cashflowData`.
+- Pengeluaran per kategori bulan berjalan dari transaksi `pengeluaran`.
+- Progres proyek dari `projectsSummary`.
 
-### F6: Settings
-- Profil (display name, plan label) disimpan di key `localStorage` `flowspace-ui`; langsung memperbarui sidebar dan sapaan Dashboard.
+### F6: Pengaturan
+- Profil (nama tampilan, label paket) disimpan di key `localStorage` `flowspace-ui`; langsung memperbarui sapaan dan avatar Dashboard.
 - Info lokal: versi app, storage SQLite, jumlah baris data aktual.
 
 ---
@@ -211,12 +217,12 @@ src/
 │   ├── connection.ts        # Database.load('sqlite:flowspace.db') (cache)
 │   ├── migrations/          # 001_init.sql, 002_add_indexes.sql, 003_seed.sql
 │   └── queries/             # projects.ts, tasks.ts, transactions.ts
+├── assets/latar.svg         # latar gradasi
 ├── features/
 │   ├── dashboard/
-│   │   ├── components/      # Sidebar, TopBar, MetricCard, SummaryMetrics, ProgressRing,
-│   │   │                    # ProjectCard, ProjectCardList, CashflowChart, TodoList,
-│   │   │                    # UpcomingDeadlines, BudgetMeter
-│   │   ├── hooks/           # useDashboardMetrics, useProjectsSummary
+│   │   ├── components/      # Sidebar, TopBar, SummaryCard, CashflowChart (+ test),
+│   │   │                    # ProgressCard, UpcomingTasks, OverdueTasks, AddTaskCard,
+│   │   │                    # ActiveProjects, RecentTransactions, Rings, SectionHeader
 │   │   ├── store/           # dashboardStore.ts, uiStore.ts (+ tests)
 │   │   ├── dashboardMetrics.ts (+ test)  # buildDashboardView
 │   │   ├── DashboardPage.tsx
@@ -227,16 +233,15 @@ src/
 │   ├── analytics/AnalyticsPage.tsx
 │   └── settings/SettingsPage.tsx
 └── shared/
-    ├── components/          # Button, Card, Badge, formStyles
+    ├── components/          # Button, Card, Badge, DataFeedback, ToastHost, formStyles, uiStyles
     ├── utils/               # formatRupiah.ts, dateHelpers.ts (+ tests)
-    ├── types/               # common.ts, enums.ts
     └── constants/           # categories.ts, colors.ts
 ```
 
 ### State Management (Zustand)
 - `dashboardStore`: `metrics`, `projectsSummary`, `cashflowData`, `tasks`, `transactions`, `loading`, `error`, `fetchAll()`, `reset()`. Tidak dipersist.
 - `uiStore` (persist `flowspace-ui`): `isCollapsed`, `profileName`, `profilePlan`, `toggleSidebar`, `setSidebarCollapsed`, `setProfile`, `toast`, `showToast`, `dismissToast`. Hanya preferensi UI yang dipersist (toast tidak).
-- Notifikasi dihitung di `notifications.ts` (`buildNotifications`), pencarian di `globalSearch.ts` (`searchEverything`); kalender memakai `calendarEventDates` (tanggal ISO) dari `buildDashboardView`.
+- Notifikasi dihitung di `notifications.ts` (`buildNotifications`), pencarian di `globalSearch.ts` (`searchEverything`).
 - Data diambil lewat `tauri-plugin-sql` langsung di `api/db.ts` (tanpa `invoke` custom).
 
 ### Migration Strategy
@@ -265,7 +270,7 @@ src/
 - [x] `npm run tauri build` menghasilkan installer `FlowSpace_1.1.0_x64_en-US.msi` & `FlowSpace_1.1.0_x64-setup.exe`
 - [x] Biome pass (`npm run lint`)
 - [x] TypeScript strict pass (`npx tsc --noEmit`, tanpa `any`)
-- [x] Vitest + RTL: 34 tes lolos (8 file); coverage statements 73,59%
+- [x] Vitest + RTL: 34 tes lolos (8 file); coverage statements 73,59% (angka saat rilis 1.1.0)
 
 ### Acceptance Criteria (v1.1)
 - [x] Ikon FlowSpace terpasang di jendela/taskbar/installer; metadata Cargo bukan bawaan scaffold
@@ -274,6 +279,17 @@ src/
 - [x] Search global TopBar mencocokkan proyek/transaksi/tugas dari SQLite; `/` fokus, Esc menutup
 - [x] Kalender bisa pindah bulan dan menandai event di bulan yang tepat
 - [x] Lonceng menampilkan deadline ≤ 7 hari (termasuk overdue) dan over budget; klik membuka halaman terkait
+
+> Kriteria v1.0 dan v1.1 di atas dicatat sesuai desain lama (label English, sidebar 280px, kalender, budget meter).
+
+### Acceptance Criteria (Desain clean, belum dirilis)
+- [x] Dashboard mengikuti `design/flowspace-clean.png` dan muat tanpa scroll di 1280×800
+- [x] Semua halaman memakai tema, komponen, dan bahasa yang sama
+- [x] Semua angka dan daftar Dashboard berasal dari data, termasuk keadaan kosong dan 1 item
+- [x] Menyelesaikan, mengurungkan, dan menambah tugas dari Dashboard tersimpan
+- [x] Tidak ada scroll horizontal di lebar 900–2560px
+- [x] 47 tes lolos (9 file); coverage statements 75,45%
+- [ ] Installer desktop dibuat ulang
 
 ---
 

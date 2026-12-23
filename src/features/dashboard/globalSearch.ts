@@ -1,9 +1,10 @@
+import { formatDate } from "@/shared/utils/dateHelpers";
 import { formatRupiah } from "@/shared/utils/formatRupiah";
 import type { ProjectWithStats, TaskWithProject, TransactionWithProject } from "./types";
 
 export interface SearchResult {
   id: string;
-  group: "Projects" | "Finances" | "Tasks";
+  group: "Proyek" | "Keuangan" | "Tugas";
   label: string;
   meta: string;
   to: string;
@@ -28,9 +29,9 @@ export function searchEverything(
     if (matches(project.name) || matches(project.description)) {
       results.push({
         id: `project-${project.id}`,
-        group: "Projects",
+        group: "Proyek",
         label: project.name,
-        meta: `Deadline ${project.deadline}`,
+        meta: `Tenggat ${formatDate(project.deadline)}`,
         to: "/projects",
       });
     }
@@ -44,9 +45,9 @@ export function searchEverything(
     ) {
       results.push({
         id: `transaction-${transaction.id}`,
-        group: "Finances",
+        group: "Keuangan",
         label: transaction.description,
-        meta: `${transaction.category} · ${formatRupiah(transaction.amount)}`,
+        meta: `${transaction.category}, ${formatRupiah(transaction.amount)}`,
         to: "/finance",
       });
     }
@@ -56,9 +57,9 @@ export function searchEverything(
     if (matches(task.title) || matches(task.description)) {
       results.push({
         id: `task-${task.id}`,
-        group: "Tasks",
+        group: "Tugas",
         label: task.title,
-        meta: task.projectName ?? "Personal",
+        meta: task.projectName ?? "Pribadi",
         to: "/todos",
       });
     }

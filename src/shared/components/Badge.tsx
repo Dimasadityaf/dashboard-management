@@ -19,19 +19,19 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 const variantStyles: Record<BadgeVariant, string> = {
-  "project-aktif": "bg-status-info/15 text-status-info border border-status-info/30",
-  "project-selesai": "bg-status-success/15 text-status-success border border-status-success/30",
-  "project-dihentikan": "bg-status-danger/15 text-status-danger border border-status-danger/30",
-  income: "bg-status-info/15 text-status-info border border-status-info/30",
-  expense: "bg-status-danger/15 text-status-danger border border-status-danger/30",
-  "priority-tinggi": "bg-status-danger/15 text-status-danger border border-status-danger/30",
-  "priority-sedang": "bg-status-warning/15 text-status-warning border border-status-warning/30",
-  "priority-rendah": "bg-status-success/15 text-status-success border border-status-success/30",
-  default: "bg-bg-elevated text-fg-secondary border border-border-default",
+  "project-aktif": "bg-status-info/10 text-status-info",
+  "project-selesai": "bg-status-success/10 text-status-success",
+  "project-dihentikan": "bg-status-danger/10 text-status-danger",
+  income: "bg-status-info/10 text-status-info",
+  expense: "bg-status-danger/10 text-status-danger",
+  "priority-tinggi": "bg-status-danger/10 text-status-danger",
+  "priority-sedang": "bg-status-warning/10 text-status-warning",
+  "priority-rendah": "bg-status-success/10 text-status-success",
+  default: "bg-bg-elevated text-fg-secondary",
 };
 
 const sizeStyles: Record<BadgeSize, string> = {
-  sm: "px-2 py-0.5 text-xs",
+  sm: "px-2.5 py-0.5 text-xs",
   md: "px-2.5 py-1 text-sm",
 };
 
@@ -39,7 +39,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
   ({ children, variant = "default", size = "md", className = "", ...props }, ref) => (
     <span
       ref={ref}
-      className={`inline-flex items-center font-medium rounded-full border ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
+      className={`inline-flex items-center font-medium rounded-full ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
       {...props}
     >
       {children}

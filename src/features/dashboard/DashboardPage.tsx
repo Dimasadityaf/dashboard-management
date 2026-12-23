@@ -1,39 +1,17 @@
-import type { ReactNode } from "react";
 import { createTask, updateTask } from "@/api/db";
-import { BudgetMeter } from "@/features/dashboard/components/BudgetMeter";
+import { ActiveProjects } from "@/features/dashboard/components/ActiveProjects";
 import { CashflowChart } from "@/features/dashboard/components/CashflowChart";
-import { ProjectCardList } from "@/features/dashboard/components/ProjectCardList";
-import { SummaryMetrics } from "@/features/dashboard/components/SummaryMetrics";
-import { TodoList } from "@/features/dashboard/components/TodoList";
+import { OverdueTasks } from "@/features/dashboard/components/OverdueTasks";
+import { ProgressCard } from "@/features/dashboard/components/ProgressCard";
+import { RecentTransactions } from "@/features/dashboard/components/RecentTransactions";
+import { SummaryCard } from "@/features/dashboard/components/SummaryCard";
 import { TopBar } from "@/features/dashboard/components/TopBar";
-import { UpcomingDeadlines } from "@/features/dashboard/components/UpcomingDeadlines";
+import { UpcomingTasks } from "@/features/dashboard/components/UpcomingTasks";
 import { buildDashboardView } from "@/features/dashboard/dashboardMetrics";
 import { useDashboardStore } from "@/features/dashboard/store/dashboardStore";
 import { useUIStore } from "@/features/dashboard/store/uiStore";
-import type { TaskPriority, TaskWithProject } from "@/features/dashboard/types";
+import type { TaskPriority, TaskStatus } from "@/features/dashboard/types";
 import { DataFeedback } from "@/shared/components/DataFeedback";
-
-function SectionLabel({ id, children }: { id: string; children: ReactNode }) {
-  return (
-    <h2
-      id={id}
-      className="mb-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-fg-secondary"
-    >
-      {children}
-    </h2>
-  );
-}
-
-function toTaskInput(task: TaskWithProject, status: TaskWithProject["status"]) {
-  return {
-    title: task.title,
-    description: task.description ?? "",
-    status,
-    priority: task.priority,
-    deadline: task.deadline,
-    projectId: task.projectId,
-  };
-}
 
 export default function DashboardPage() {
   const metrics = useDashboardStore((state) => state.metrics);
@@ -44,78 +22,95 @@ export default function DashboardPage() {
   const fetchAll = useDashboardStore((state) => state.fetchAll);
   const showToast = useUIStore((state) => state.showToast);
 
-  const view = buildDashboardView({
-    metrics,
-    projectsSummary,
-    cashflowData,
-    tasks,
-    transactions,
-  });
+  const view = buildDashboardView({ metrics, projectsSummary, cashflowData, tasks, transactions });
 
-  const handleToggleTask = async (id: string, done: boolean) => {
+  const setTaskStatus = async (id: string, status: TaskStatus): Promise<boolean> => {
     const task = useDashboardStore.getState().tasks.find((item) => item.id === id);
-    if (!task) return;
+    if (!task) return false;
     try {
-      await updateTask(id, toTaskInput(task, done ? "todo" : "done"));
+      await updateTask(id, {
+        title: task.title,
+        description: task.description ?? "",
+        status,
+        priority: task.priority,
+        deadline: task.deadline,
+        projectId: task.projectId,
+      });
+      return true;
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to update task.", "error");
+      showToast(err instanceof Error ? err.message : "Tugas gagal diperbarui.", "error");
+      return false;
     } finally {
       await fetchAll();
     }
   };
 
-  const handleAddTask = async (title: string, priority: TaskPriority) => {
+  // Tugas selesai langsung hilang dari Dashboard, jadi toast-nya membawa tombol urungkan.
+  const handleComplete = async (id: string) => {
+    const previous = useDashboardStore.getState().tasks.find((item) => item.id === id)?.status;
+    if (!previous || !(await setTaskStatus(id, "done"))) return;
+    showToast("Tugas selesai.", "success", {
+      label: "Urungkan",
+      run: () => void setTaskStatus(id, previous),
+    });
+  };
+
+  const handleAddTask = async (
+    title: string,
+    priority: TaskPriority,
+    deadline: string | null,
+  ): Promise<boolean> => {
     try {
       await createTask({
         title,
         description: "",
         status: "todo",
         priority,
-        deadline: null,
+        deadline,
         projectId: null,
       });
-      showToast("Task added.");
+      showToast("Tugas ditambahkan.");
+      return true;
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to add task.", "error");
+      showToast(err instanceof Error ? err.message : "Tugas gagal ditambahkan.", "error");
+      return false;
     } finally {
       await fetchAll();
     }
   };
 
   return (
-    <div className="flex min-h-full flex-col">
+    // 1px dikurangi agar pembulatan tinggi baris tidak memunculkan scrollbar.
+    <div className="flex min-h-[calc(100%-1px)] flex-col gap-4 px-6 pb-4 pt-5">
       <TopBar />
 
-      <div className="space-y-6 px-8 pb-8 pt-4">
-        <DataFeedback
-          hasData={Boolean(metrics) || tasks.length > 0 || projectsSummary.length > 0}
-        />
+      <DataFeedback hasData={Boolean(metrics) || tasks.length > 0 || projectsSummary.length > 0} />
 
-        <section aria-labelledby="summary-heading">
-          <SectionLabel id="summary-heading">Top Row – Quick Summary Metrics</SectionLabel>
-          <SummaryMetrics data={view.summary} />
-        </section>
+      <div className="grid flex-1 gap-4 min-[1180px]:max-h-[960px] min-[1180px]:grid-rows-[minmax(244px,244fr)_minmax(208px,208fr)_minmax(208px,208fr)]">
+        <div className="grid gap-4 lg:grid-cols-2 min-[1180px]:grid-cols-[340fr_372fr_272fr] lg:max-[1179px]:[&>*:nth-child(2)]:order-last lg:max-[1179px]:[&>*:nth-child(2)]:col-span-2">
+          <SummaryCard data={view.summary} />
+          <CashflowChart cashflow={view.cashflow} balance={view.balance} />
+          <ProgressCard data={view.progress} />
+        </div>
 
-        <section aria-labelledby="projects-finances-heading">
-          <SectionLabel id="projects-finances-heading">Projects &amp; Finances</SectionLabel>
-          <div className="grid gap-4 xl:grid-cols-2">
-            <ProjectCardList projects={view.projects} />
-            <CashflowChart cashflow={view.cashflow} financeBudget={view.financeBudget} />
-          </div>
-        </section>
+        <div className="grid gap-4 min-[1180px]:grid-cols-[340fr_660fr]">
+          <UpcomingTasks
+            total={view.upcoming.total}
+            tasks={view.upcoming.items}
+            onComplete={handleComplete}
+          />
+          <OverdueTasks
+            total={view.overdue.total}
+            tasks={view.overdue.items}
+            onComplete={handleComplete}
+            onAdd={handleAddTask}
+          />
+        </div>
 
-        <section aria-labelledby="todo-productivity-heading">
-          <SectionLabel id="todo-productivity-heading">
-            Smart To-Do List &amp; Productivity
-          </SectionLabel>
-          <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-[2.55fr_1fr_1fr]">
-            <div className="lg:col-span-2 xl:col-span-1">
-              <TodoList todos={view.todos} onToggle={handleToggleTask} onAdd={handleAddTask} />
-            </div>
-            <UpcomingDeadlines events={view.calendarEventDates} />
-            <BudgetMeter budget={view.budget} />
-          </div>
-        </section>
+        <div className="grid gap-4 min-[1180px]:grid-cols-[672fr_328fr]">
+          <ActiveProjects projects={view.projects} />
+          <RecentTransactions transactions={view.transactions} />
+        </div>
       </div>
     </div>
   );

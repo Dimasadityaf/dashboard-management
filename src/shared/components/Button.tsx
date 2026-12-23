@@ -20,21 +20,21 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ref,
   ) => {
     const baseStyles =
-      "inline-flex items-center justify-center font-medium rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary disabled:opacity-50 disabled:cursor-not-allowed";
+      "inline-flex items-center justify-center font-semibold rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary disabled:opacity-50 disabled:cursor-not-allowed";
 
     const variantStyles = {
       primary:
         "bg-accent-primary text-white hover:bg-accent-hover active:bg-accent-primary/80 focus-visible:ring-accent-primary",
       secondary:
-        "bg-bg-elevated text-fg-primary border border-border-default hover:bg-bg-elevated/80 active:bg-bg-elevated focus-visible:ring-border-default",
+        "border-[1.2px] border-fg-primary text-fg-primary hover:bg-bg-elevated active:bg-border-default focus-visible:ring-accent-primary",
       ghost:
-        "text-fg-primary hover:bg-bg-elevated active:bg-bg-elevated/50 focus-visible:ring-border-default",
+        "text-fg-primary hover:bg-bg-elevated active:bg-bg-elevated/50 focus-visible:ring-accent-primary",
       danger:
-        "bg-status-danger text-white hover:bg-status-danger/90 active:bg-status-danger/80 focus-visible:ring-status-danger",
+        "border-[1.2px] border-status-danger/50 text-status-danger hover:bg-status-danger/10 active:bg-status-danger/20 focus-visible:ring-status-danger",
     };
 
     const sizeStyles = {
-      sm: "px-3 py-1.5 text-sm gap-1.5",
+      sm: "h-8 px-3.5 text-[13px] gap-1.5",
       md: "px-4 py-2 text-base gap-2",
       lg: "px-6 py-3 text-lg gap-2.5",
     };

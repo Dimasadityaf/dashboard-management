@@ -8,8 +8,8 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
 export const Card = forwardRef<HTMLDivElement, CardProps>(
   ({ children, variant = "default", padding = "md", className = "", ...props }, ref) => {
     const variantStyles = {
-      default: "bg-bg-surface border border-border-default",
-      elevated: "bg-bg-elevated border border-border-default shadow-lg",
+      default: "bg-bg-surface",
+      elevated: "bg-bg-surface shadow-lg",
     };
 
     const paddingStyles = {
@@ -22,7 +22,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
     return (
       <div
         ref={ref}
-        className={`rounded-xl ${variantStyles[variant]} ${paddingStyles[padding]} ${className}`}
+        className={`rounded-3xl ${variantStyles[variant]} ${paddingStyles[padding]} ${className}`}
         {...props}
       >
         {children}

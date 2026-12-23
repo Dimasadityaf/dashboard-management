@@ -3,10 +3,16 @@ import { persist } from "zustand/middleware";
 
 export type ToastTone = "success" | "error";
 
+export interface ToastAction {
+  label: string;
+  run: () => void;
+}
+
 export interface ToastMessage {
   id: number;
   message: string;
   tone: ToastTone;
+  action?: ToastAction;
 }
 
 interface UIState {
@@ -17,7 +23,7 @@ interface UIState {
   profilePlan: string;
   setProfile: (name: string, plan: string) => void;
   toast: ToastMessage | null;
-  showToast: (message: string, tone?: ToastTone) => void;
+  showToast: (message: string, tone?: ToastTone, action?: ToastAction) => void;
   dismissToast: () => void;
 }
 
@@ -33,13 +39,17 @@ export const useUIStore = create<UIState>()(
       profilePlan: "Pro Member",
       setProfile: (name: string, plan: string) => set({ profileName: name, profilePlan: plan }),
       toast: null,
-      showToast: (message, tone = "success") => {
+      showToast: (message, tone = "success", action) => {
         const id = Date.now();
-        set({ toast: { id, message, tone } });
+        set({ toast: { id, message, tone, action } });
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          set((state) => (state.toast?.id === id ? { toast: null } : {}));
-        }, 3000);
+        // Toast dengan tombol tampil lebih lama supaya sempat ditekan.
+        toastTimer = setTimeout(
+          () => {
+            set((state) => (state.toast?.id === id ? { toast: null } : {}));
+          },
+          action ? 7000 : 3000,
+        );
       },
       dismissToast: () => {
         clearTimeout(toastTimer);

@@ -4,8 +4,10 @@
 Dashboard pribadi untuk mengelola proyek, keuangan, dan to-do dalam satu aplikasi desktop.
 
 ## Desain
-Acuan visual: `UI.jpg` (tema gelap near-black, aksen oranye-merah `#ff4f2a`, label UI bahasa Inggris).
-Token warna aktual ada di `src/index.css`.
+Acuan visual: `design/flowspace-clean.png` (sumber `design/flowspace-clean.figcraft`): tema terang monokrom, kartu putih dan arang, label UI bahasa Indonesia, font Inter.
+Oranye `#FF4F2A` hanya untuk titik notifikasi; merah bata `#B93210` untuk keterlambatan dan error.
+Token warna aktual ada di `src/index.css` (channel RGB, dipakai lewat `tailwind.config.js`), latar di `src/assets/latar.svg`.
+Acuan lama `UI.jpg` (tema gelap) sudah dihapus; masih ada di riwayat Git.
 
 ## Tech Stack
 - Tauri 2 (`productName`: FlowSpace, package Cargo: `flowspace`, versi 1.1.0, identifier `com.flowspace.desktop`)
@@ -13,6 +15,7 @@ Token warna aktual ada di `src/index.css`.
 - React 19 + TypeScript + Vite
 - Tailwind CSS 3 + lucide-react
 - Recharts
+- Font Inter: `@fontsource-variable/inter` (dibundel, tanpa CDN)
 - Zustand 4 + React Router v6
 - SQLite (tauri-plugin-sql)
 - Biome, Vitest + Testing Library
@@ -22,35 +25,37 @@ Token warna aktual ada di `src/index.css`.
 - Platform: Windows
 - Tanpa login dan tanpa cloud (offline penuh)
 - Data disimpan lokal di SQLite (`%APPDATA%\com.flowspace.desktop\flowspace.db`)
-- Label UI bahasa Inggris (`Dashboard`, `Projects`, `Finances`, `Tasks & To-Do`, `Analytics`, `Settings`), format uang Rupiah (`formatRupiah`)
+- Label UI bahasa Indonesia (`Dashboard`, `Proyek`, `Keuangan`, `Tugas`, `Analitik`, `Pengaturan`), format uang Rupiah (`formatRupiah`, ringkas `formatCompact`)
+- Route tetap: `/`, `/projects`, `/finance`, `/todos`, `/analytics`, `/settings`
 - Semua menu utama sudah fungsional dengan data SQLite (bukan placeholder)
 - Input keuangan manual lewat form; CSV import belum dibuat (post-MVP)
 - Form memakai controlled React state + validasi manual (tanpa React Hook Form/Zod)
-- Tema gelap saja, mengikuti `UI.jpg`
-- Search global TopBar mencocokkan proyek, transaksi, dan tugas dari `dashboardStore` (data SQLite) via `searchEverything()`; shortcut `/` fokus, Esc menutup hasil
-- Notifikasi lonceng dihitung di `buildNotifications()`: deadline tugas/proyek ≤ 7 hari (termasuk overdue) + status over budget bulan ini
-- Kalender `UpcomingDeadlines` bisa pindah bulan; event memakai daftar tanggal ISO (`calendarEventDates`)
+- Tema terang saja, mengikuti `design/flowspace-clean.png`
+- Dashboard muat tanpa scroll di jendela bawaan 1280×800; di jendela lebih besar baris kartu ikut meninggi, di bawah 1180px kartu bertumpuk
+- Pencarian global: tombol lingkaran di TopBar membuka panel; mencocokkan proyek, transaksi, dan tugas dari `dashboardStore` via `searchEverything()`; shortcut `/` membuka, Esc atau klik di luar menutup
+- Notifikasi lonceng dihitung di `buildNotifications()`: tenggat tugas/proyek ≤ 7 hari (termasuk terlambat) + pengeluaran melebihi pemasukan bulan ini
+- Kalender bulanan dan filter to-do dihapus dari Dashboard; penggantinya `UpcomingTasks` (4 tenggat terdekat) dan `OverdueTasks` (2 tugas paling lama terlambat)
+- Tugas selesai langsung hilang dari Dashboard, jadi toast-nya membawa tombol "Urungkan" (tampil 7 detik)
+- Sapaan mengikuti jam: pagi (04–10), siang (11–14), sore (15–17), malam
+- Tombol ciutkan sidebar muncul di tepi sidebar saat kursor di atasnya atau saat difokus keyboard; selalu terlihat ketika sidebar ciut
 - Loading/error setiap halaman lewat `DataFeedback`; feedback simpan/hapus/sukses/gagal lewat `ToastHost` (`uiStore.showToast`, auto-hilang 3 detik)
-- Quick-add Dashboard (`deadline: null`) diurutkan di atas To-Do List Dashboard agar langsung terlihat
+- Tambah tugas cepat di Dashboard mengisi tenggat hari ini secara default supaya tugas langsung tampil di Tenggat berikutnya; tenggat boleh dikosongkan
 - Versi rilis 1.1.0 di `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`
 - Mode web (V05): di browser biasa (`__TAURI_INTERNALS__` tidak ada) `api/db.ts` memakai `api/webDb.ts` (localStorage key `flowspace-web-db-v1`, seed 4/15/36); Tauri tetap SQLite; script `npm run dev:web`
 
 ## Komponen dari Desain
-Sidebar (6 item, collapsible 280px/72px), TopBar (search global + dropdown notifikasi),
-MetricCard, SummaryMetrics (3 kartu), ProgressRing, ProjectCard, ProjectCardList,
-CashflowChart, TodoList, UpcomingDeadlines (multi-bulan), BudgetMeter, DataFeedback, ToastHost.
+Dashboard: Sidebar (5 menu + Proyek aktif + Pengaturan, collapsible 200px/72px), TopBar, SummaryCard,
+CashflowChart, ProgressCard, UpcomingTasks, OverdueTasks, AddTaskCard, ActiveProjects,
+RecentTransactions, serta Rings dan SectionHeader sebagai bagian yang dipakai ulang.
+Bersama: Button, Card, Badge, DataFeedback, ToastHost, `formStyles.ts`, `uiStyles.ts`.
 Halaman: `ProjectsPage`, `FinancePage`, `TasksPage`, `AnalyticsPage`, `SettingsPage`.
 Modul logika: `dashboardMetrics.ts`, `globalSearch.ts`, `notifications.ts`.
 
 ## Status
-Semua tiket T01–T26 dan V01–V04 selesai. Verifikasi terakhir (2026-12-20): lint bersih,
-typecheck lolos, 34 tes lolos (8 file), coverage statements 73,59%, build MSI & NSIS
-`FlowSpace_1.1.0` berhasil.
-
-## Status
-Semua tiket T01–T26, V01–V04, dan V05 selesai. Verifikasi terakhir (2026-12-20): lint bersih,
-typecheck lolos, 38 tes lolos (9 file), coverage statements 75,08%, build MSI & NSIS
-`FlowSpace_1.1.0` berhasil; mode web diverifikasi di Chromium via `npm run dev` (seed, CRUD, reload, search, tanpa error console).
+Tiket T01–T26 dan V01–V05 selesai; V06 selesai kecuali build ulang installer. Verifikasi terakhir (2026-12-23): lint bersih,
+typecheck lolos, 47 tes lolos (9 file), coverage statements 75,45%, build web (`vite build`) berhasil,
+tampilan dibandingkan dengan gambar desain di Chromium 1280×800, dan Dashboard dibuka di jendela Tauri dengan data SQLite.
+Installer MSI & NSIS `FlowSpace_1.1.0` terakhir dibuat 2026-12-20, sebelum desain baru; belum dibuat ulang.
 
 ## Belum Ada (Post-MVP)
 - CSV import transaksi

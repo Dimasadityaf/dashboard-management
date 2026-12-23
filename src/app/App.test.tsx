@@ -1,10 +1,14 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { addDays, format } from "date-fns";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { addDays, format, subDays } from "date-fns";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as apiDb from "@/api/db";
 import { useDashboardStore } from "@/features/dashboard/store/dashboardStore";
 import { useUIStore } from "@/features/dashboard/store/uiStore";
 import App from "./App";
+
+const { nextDay } = vi.hoisted(() => ({
+  nextDay: new Date(Date.now() + 86400000).toLocaleDateString("sv-SE"),
+}));
 
 vi.mock("@/api/db", () => ({
   getMetrics: vi.fn().mockResolvedValue({
@@ -38,7 +42,7 @@ vi.mock("@/api/db", () => ({
       description: null,
       status: "todo",
       priority: "tinggi",
-      deadline: "2026-12-24",
+      deadline: nextDay,
       projectId: "p1",
       projectName: "Website Redesign",
     },
@@ -101,114 +105,173 @@ afterEach(() => {
   window.history.pushState({}, "", "/");
 });
 
+const GREETING = { name: /^Selamat (pagi|siang|sore|malam), Alex!$/ };
+
 describe("App", () => {
   it("renders the Dashboard with live data sections", async () => {
     render(<App />);
 
-    expect(
-      await screen.findByRole("heading", { name: "Good morning, Alex!" }, { timeout: 10000 }),
-    ).toBeInTheDocument();
-    expect(
-      await screen.findByRole(
-        "progressbar",
-        { name: "Progress Website Redesign" },
-        { timeout: 10000 },
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", GREETING, { timeout: 10000 })).toBeInTheDocument();
+    expect(await screen.findByText("Berikutnya: Review invoice")).toBeInTheDocument();
 
-    expect(screen.getByText("Active Projects")).toBeInTheDocument();
-    expect(screen.getByText("Today's Tasks")).toBeInTheDocument();
-    expect(screen.getByText("Financial Health")).toBeInTheDocument();
-    expect(screen.getByText("Current Projects")).toBeInTheDocument();
-    expect(screen.getByText("Cashflow & Budgeting")).toBeInTheDocument();
-    expect(screen.getByText("Your To-Do List")).toBeInTheDocument();
-    expect(screen.getByText("Upcoming Deadlines")).toBeInTheDocument();
-    expect(screen.getByText("Financial Budget Meter")).toBeInTheDocument();
-    expect(screen.getAllByText(/Rp 22\.000\.000/).length).toBeGreaterThan(0);
+    for (const name of [
+      "Ringkasan",
+      "Arus kas",
+      "Progres",
+      "Tenggat berikutnya",
+      "Perlu dikejar (0)",
+      "Proyek berjalan",
+      "Transaksi terakhir",
+    ]) {
+      expect(screen.getByRole("heading", { name })).toBeInTheDocument();
+    }
+    expect(screen.getByRole("img", { name: "Tugas 50%, Anggaran 34%, Proyek 33%" })).toBeVisible();
+    expect(screen.getByText("Rp 14.550.000")).toBeInTheDocument();
+    expect(screen.getByText("Tidak ada tugas yang terlambat.")).toBeInTheDocument();
   }, 15000);
 
-  it("toggles a to-do item by updating the task in the database", async () => {
+  it("completes an upcoming task and can undo it from the toast", async () => {
     render(<App />);
-    const checkbox = await screen.findByRole(
-      "checkbox",
-      { name: "Review invoice" },
-      { timeout: 10000 },
+    fireEvent.click(
+      await screen.findByRole("checkbox", { name: "Review invoice" }, { timeout: 10000 }),
     );
-    expect(checkbox).not.toBeChecked();
-
-    fireEvent.click(checkbox);
-
     expect(apiDb.updateTask).toHaveBeenCalledWith(
       "t1",
       expect.objectContaining({ status: "done" }),
     );
+
+    fireEvent.click(await screen.findByRole("button", { name: "Urungkan" }));
+    await waitFor(() =>
+      expect(apiDb.updateTask).toHaveBeenLastCalledWith(
+        "t1",
+        expect.objectContaining({ status: "todo" }),
+      ),
+    );
+  }, 15000);
+
+  it("completes an overdue task from its card", async () => {
+    vi.mocked(apiDb.getTasks).mockResolvedValueOnce([
+      {
+        id: "late",
+        title: "Migration scripts",
+        description: null,
+        status: "in-progress",
+        priority: "sedang",
+        deadline: format(subDays(new Date(), 3), "yyyy-MM-dd"),
+        projectId: null,
+        projectName: null,
+      },
+    ]);
+    render(<App />);
+
+    expect(await screen.findByText("Terlambat 3 hari", {}, { timeout: 10000 })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Selesai: Migration scripts" }));
+    expect(apiDb.updateTask).toHaveBeenCalledWith(
+      "late",
+      expect.objectContaining({ status: "done" }),
+    );
+  }, 15000);
+
+  it("adds a task from the dashed card, due today by default", async () => {
+    render(<App />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Tambah tugas" }, { timeout: 10000 }),
+    );
+
+    const title = screen.getByRole("textbox", { name: "Judul tugas" });
+    expect(title).toHaveFocus();
+    fireEvent.change(title, { target: { value: "  Kirim laporan " } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Prioritas" }), {
+      target: { value: "tinggi" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan tugas" }));
+
+    expect(await screen.findByText("Tugas ditambahkan.")).toBeInTheDocument();
+    expect(apiDb.createTask).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Kirim laporan",
+        priority: "tinggi",
+        deadline: format(new Date(), "yyyy-MM-dd"),
+      }),
+    );
+    expect(screen.getByRole("button", { name: "Tambah tugas" })).toBeInTheDocument();
+  }, 15000);
+
+  it("keeps the typed task when saving fails", async () => {
+    vi.mocked(apiDb.createTask).mockRejectedValueOnce(new Error("DB offline"));
+    render(<App />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Tambah tugas" }, { timeout: 10000 }),
+    );
+    const title = screen.getByRole("textbox", { name: "Judul tugas" });
+    fireEvent.change(title, { target: { value: "Kirim laporan" } });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan tugas" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("DB offline");
+    expect(title).toHaveValue("Kirim laporan");
   }, 15000);
 
   it("renders the Projects page with CRUD controls", async () => {
     window.history.pushState({}, "", "/projects");
     render(<App />);
 
-    expect(await screen.findByRole("heading", { name: "Projects" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /new project/i })).toBeInTheDocument();
-    expect(await screen.findByText("Website Redesign")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Proyek" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Proyek baru" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Website Redesign" })).toBeInTheDocument();
   });
 
   it("renders the Finances page", async () => {
     window.history.pushState({}, "", "/finance");
     render(<App />);
 
-    expect(await screen.findByRole("heading", { name: "Finances" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /new transaction/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Keuangan" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Transaksi baru" })).toBeInTheDocument();
   });
 
   it("renders the Tasks page", async () => {
     window.history.pushState({}, "", "/todos");
     render(<App />);
 
-    expect(await screen.findByRole("heading", { name: "Tasks & To-Do" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /new task/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Tugas" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tugas baru" })).toBeInTheDocument();
   });
 
   it("searches live data from the TopBar and opens the matching page", async () => {
     render(<App />);
-    const search = await screen.findByRole("searchbox", { name: "Search" });
-    fireEvent.change(search, { target: { value: "invoice" } });
-
-    const result = await screen.findByRole("link", { name: /Review invoice/ });
-    expect(result).toHaveAttribute("href", "/todos");
-    expect(screen.queryByRole("link", { name: /^Website Redesign/ })).not.toBeInTheDocument();
+    await screen.findByText("Berikutnya: Review invoice", {}, { timeout: 10000 });
+    fireEvent.click(screen.getByRole("button", { name: "Cari" }));
+    const search = screen.getByRole("searchbox");
+    const results = () => within(screen.getByRole("list", { name: "Hasil pencarian" }));
 
     fireEvent.change(search, { target: { value: "website" } });
-    expect(await screen.findByRole("link", { name: /^Website Redesign/ })).toHaveAttribute(
+    expect(results().getByRole("link", { name: /^Website Redesign/ })).toHaveAttribute(
       "href",
       "/projects",
     );
 
     fireEvent.change(search, { target: { value: "Gaji" } });
-    expect(await screen.findByRole("link", { name: /Gaji/ })).toHaveAttribute("href", "/finance");
+    expect(results().getByRole("link", { name: /Gaji/ })).toHaveAttribute("href", "/finance");
+
+    fireEvent.change(search, { target: { value: "tidak ada" } });
+    expect(screen.getByText('Tidak ada hasil untuk "tidak ada".')).toBeInTheDocument();
 
     fireEvent.change(search, { target: { value: "invoice" } });
-    fireEvent.click(await screen.findByRole("link", { name: /Review invoice/ }));
-    expect(await screen.findByRole("heading", { name: "Tasks & To-Do" })).toBeInTheDocument();
+    fireEvent.click(results().getByRole("link", { name: /Review invoice/ }));
+    expect(await screen.findByRole("heading", { name: "Tugas" })).toBeInTheDocument();
   }, 15000);
 
-  it("focuses the TopBar search with '/' and clears results with Escape", async () => {
+  it("opens search with '/' and closes it with Escape", async () => {
     render(<App />);
-    const search = await screen.findByRole("searchbox", { name: "Search" });
+    await screen.findByRole("heading", GREETING, { timeout: 10000 });
 
     fireEvent.keyDown(window, { key: "/" });
-    expect(search).toHaveFocus();
-
-    fireEvent.change(search, { target: { value: "invoice" } });
-    expect(await screen.findByRole("link", { name: /Review invoice/ })).toBeInTheDocument();
+    expect(screen.getByRole("searchbox")).toHaveFocus();
 
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(search).toHaveValue("");
-    expect(screen.queryByRole("link", { name: /Review invoice/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
   }, 15000);
 
   it("shows deadline and over-budget alerts in the notification menu", async () => {
-    const soon = format(addDays(new Date(), 2), "yyyy-MM-dd");
     vi.mocked(apiDb.getMetrics).mockResolvedValueOnce({
       activeProjects: 2,
       openTasks: 8,
@@ -222,22 +285,22 @@ describe("App", () => {
         description: null,
         status: "todo",
         priority: "tinggi",
-        deadline: soon,
+        deadline: format(addDays(new Date(), 2), "yyyy-MM-dd"),
         projectId: "p1",
         projectName: "Website Redesign",
       },
     ]);
 
     render(<App />);
-    await screen.findByRole("heading", { name: "Good morning, Alex!" }, { timeout: 10000 });
+    await screen.findByText("Berikutnya: Review invoice", {}, { timeout: 10000 });
 
-    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    fireEvent.click(screen.getByRole("button", { name: "Notifikasi" }));
     expect(await screen.findByRole("menuitem", { name: /Review invoice/ })).toBeInTheDocument();
-    const overBudget = screen.getByRole("menuitem", { name: /Over budget this month/ });
+    const overBudget = screen.getByRole("menuitem", { name: /Pengeluaran melebihi pemasukan/ });
     expect(overBudget).toHaveTextContent("Rp 8.000.000");
 
     fireEvent.click(overBudget);
-    expect(await screen.findByRole("heading", { name: "Finances" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Keuangan" })).toBeInTheDocument();
   }, 15000);
 
   it("shows a data error on other pages when loading fails", async () => {
@@ -245,7 +308,7 @@ describe("App", () => {
     window.history.pushState({}, "", "/projects");
     render(<App />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Failed to load data: DB offline");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Data gagal dimuat: DB offline");
   }, 15000);
 
   it("shows a loading state until the first fetch finishes", async () => {
@@ -259,28 +322,28 @@ describe("App", () => {
     window.history.pushState({}, "", "/projects");
     render(<App />);
 
-    expect(await screen.findByText("Loading data...")).toBeInTheDocument();
+    expect(await screen.findByText("Memuat data...")).toBeInTheDocument();
 
     await act(async () => {
       resolveProjects([]);
     });
 
     await waitFor(() => {
-      expect(screen.queryByText("Loading data...")).not.toBeInTheDocument();
+      expect(screen.queryByText("Memuat data...")).not.toBeInTheDocument();
     });
   }, 15000);
 
   it("creates a project from the form and shows a toast", async () => {
     window.history.pushState({}, "", "/projects");
     render(<App />);
-    await screen.findByRole("heading", { name: "Projects" });
+    await screen.findByRole("heading", { name: "Proyek" });
 
-    fireEvent.click(screen.getByRole("button", { name: /new project/i }));
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "New Launch" } });
-    fireEvent.change(screen.getByLabelText("Deadline"), { target: { value: "2027-02-01" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create Project" }));
+    fireEvent.click(screen.getByRole("button", { name: "Proyek baru" }));
+    fireEvent.change(screen.getByLabelText("Nama"), { target: { value: "New Launch" } });
+    fireEvent.change(screen.getByLabelText("Tenggat"), { target: { value: "2027-02-01" } });
+    fireEvent.click(screen.getByRole("button", { name: "Buat proyek" }));
 
-    expect(await screen.findByText("Project created.")).toBeInTheDocument();
+    expect(await screen.findByText("Proyek dibuat.")).toBeInTheDocument();
     expect(apiDb.createProject).toHaveBeenCalledWith(
       expect.objectContaining({ name: "New Launch", deadline: "2027-02-01" }),
     );
@@ -288,28 +351,21 @@ describe("App", () => {
 
   it("renders Sidebar with active item and toggles collapse state", async () => {
     render(<App />);
-    await screen.findByRole("heading", { name: "Good morning, Alex!" });
-
-    for (const label of [
-      "Dashboard",
-      "Projects",
-      "Finances",
-      "Tasks & To-Do",
-      "Analytics",
-      "Settings",
-    ]) {
-      expect(screen.getByRole("link", { name: label })).toBeInTheDocument();
-    }
-    expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");
+    await screen.findByRole("heading", GREETING);
 
     const sidebar = screen.getByRole("complementary");
-    expect(sidebar).toHaveClass("w-[280px]");
+    for (const label of ["Dashboard", "Proyek", "Keuangan", "Tugas", "Analitik", "Pengaturan"]) {
+      expect(within(sidebar).getByRole("link", { name: label })).toBeInTheDocument();
+    }
+    expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");
+    expect(await within(sidebar).findByRole("link", { name: "Website Redesign" })).toBeVisible();
+    expect(sidebar).toHaveClass("w-[200px]");
 
-    fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ciutkan sidebar" }));
 
     expect(useUIStore.getState().isCollapsed).toBe(true);
     expect(sidebar).toHaveClass("w-[72px]");
-    expect(screen.getByRole("button", { name: "Expand sidebar" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Lebarkan sidebar" })).toHaveAttribute(
       "aria-expanded",
       "false",
     );

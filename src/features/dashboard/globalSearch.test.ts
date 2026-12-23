@@ -68,9 +68,9 @@ describe("searchEverything", () => {
     expect(searchEverything("website", data)).toEqual([
       {
         id: "project-p1",
-        group: "Projects",
+        group: "Proyek",
         label: "Website Redesign",
-        meta: "Deadline 2026-12-31",
+        meta: "Tenggat 31 Des 2026",
         to: "/projects",
       },
     ]);
@@ -78,9 +78,9 @@ describe("searchEverything", () => {
     expect(searchEverything("lunch", data)).toEqual([
       {
         id: "transaction-tr1",
-        group: "Finances",
+        group: "Keuangan",
         label: "Makan team",
-        meta: "Makanan · Rp 300.000",
+        meta: "Makanan, Rp 300.000",
         to: "/finance",
       },
     ]);
@@ -88,7 +88,7 @@ describe("searchEverything", () => {
     expect(searchEverything("INVOICE", data)).toEqual([
       {
         id: "task-t1",
-        group: "Tasks",
+        group: "Tugas",
         label: "Review invoice",
         meta: "Website Redesign",
         to: "/todos",

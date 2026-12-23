@@ -1,4 +1,4 @@
-import { format, parseISO } from "date-fns";
+import { format } from "date-fns";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { createProject, deleteProject, updateProject } from "@/api/db";
@@ -16,12 +16,13 @@ import {
   selectClass,
 } from "@/shared/components/formStyles";
 import { PROJECT_COLORS } from "@/shared/constants/colors";
+import { formatDate } from "@/shared/utils/dateHelpers";
 import { formatRupiah } from "@/shared/utils/formatRupiah";
 
 const STATUS_LABEL: Record<ProjectWithStats["status"], string> = {
-  aktif: "Active",
-  selesai: "Completed",
-  dihentikan: "Stopped",
+  aktif: "Aktif",
+  selesai: "Selesai",
+  dihentikan: "Dihentikan",
 };
 
 function emptyForm(): ProjectInput {
@@ -34,11 +35,6 @@ function emptyForm(): ProjectInput {
     totalBudget: 0,
     color: PROJECT_COLORS[0],
   };
-}
-
-function formatDisplayDate(value: string): string {
-  const date = parseISO(value);
-  return Number.isNaN(date.getTime()) ? value : format(date, "MMM d, yyyy");
 }
 
 export default function ProjectsPage() {
@@ -83,11 +79,11 @@ export default function ProjectsPage() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!form.name.trim() || !form.startDate || !form.deadline) {
-      setError("Name, start date, and deadline are required.");
+      setError("Nama, tanggal mulai, dan tenggat wajib diisi.");
       return;
     }
     if (form.totalBudget < 0 || Number.isNaN(form.totalBudget)) {
-      setError("Budget must be zero or greater.");
+      setError("Anggaran tidak boleh kurang dari nol.");
       return;
     }
     setSaving(true);
@@ -99,23 +95,23 @@ export default function ProjectsPage() {
         await createProject(form);
       }
       await fetchAll();
-      showToast(editingId ? "Project updated." : "Project created.");
+      showToast(editingId ? "Proyek diperbarui." : "Proyek dibuat.");
       closeForm();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save project.");
+      setError(err instanceof Error ? err.message : "Proyek gagal disimpan.");
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (project: ProjectWithStats) => {
-    if (!window.confirm(`Delete project "${project.name}"?`)) return;
+    if (!window.confirm(`Hapus proyek "${project.name}"?`)) return;
     try {
       await deleteProject(project.id);
       await fetchAll();
-      showToast("Project deleted.");
+      showToast("Proyek dihapus.");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to delete project.", "error");
+      showToast(err instanceof Error ? err.message : "Proyek gagal dihapus.", "error");
     }
   };
 
@@ -123,12 +119,14 @@ export default function ProjectsPage() {
     <div className={pageContainerClass}>
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-fg-primary">Projects</h1>
-          <p className="mt-1 text-xs text-fg-secondary">Manage projects, budgets, and deadlines.</p>
+          <h1 className="text-[28px] font-semibold leading-[34px] text-fg-primary">Proyek</h1>
+          <p className="text-sm leading-5 text-fg-secondary">
+            Kelola proyek, anggaran, dan tenggat.
+          </p>
         </div>
         <Button size="sm" onClick={openNew} className="gap-1.5">
           <Plus size={15} aria-hidden="true" />
-          New Project
+          Proyek baru
         </Button>
       </header>
 
@@ -137,13 +135,13 @@ export default function ProjectsPage() {
       {formOpen && (
         <Card variant="default" padding="none" className="p-5">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-fg-primary">
-              {editingId ? "Edit Project" : "New Project"}
+            <h2 className="text-lg font-semibold text-fg-primary">
+              {editingId ? "Ubah proyek" : "Proyek baru"}
             </h2>
             <button
               type="button"
               onClick={closeForm}
-              aria-label="Close form"
+              aria-label="Tutup form"
               className="rounded p-1 text-fg-secondary hover:bg-bg-elevated hover:text-fg-primary"
             >
               <X size={16} aria-hidden="true" />
@@ -153,14 +151,14 @@ export default function ProjectsPage() {
             <div className="grid gap-4 md:grid-cols-2">
               <div>
                 <label className={labelClass} htmlFor="project-name">
-                  Name
+                  Nama
                 </label>
                 <input
                   id="project-name"
                   className={inputClass}
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="Project name"
+                  placeholder="Nama proyek"
                 />
               </div>
               <div>
@@ -175,14 +173,14 @@ export default function ProjectsPage() {
                     setForm({ ...form, status: e.target.value as ProjectInput["status"] })
                   }
                 >
-                  <option value="aktif">Active</option>
-                  <option value="selesai">Completed</option>
-                  <option value="dihentikan">Stopped</option>
+                  <option value="aktif">Aktif</option>
+                  <option value="selesai">Selesai</option>
+                  <option value="dihentikan">Dihentikan</option>
                 </select>
               </div>
               <div>
                 <label className={labelClass} htmlFor="project-start">
-                  Start date
+                  Tanggal mulai
                 </label>
                 <input
                   id="project-start"
@@ -194,7 +192,7 @@ export default function ProjectsPage() {
               </div>
               <div>
                 <label className={labelClass} htmlFor="project-deadline">
-                  Deadline
+                  Tenggat
                 </label>
                 <input
                   id="project-deadline"
@@ -206,7 +204,7 @@ export default function ProjectsPage() {
               </div>
               <div>
                 <label className={labelClass} htmlFor="project-budget">
-                  Total budget (Rp)
+                  Total anggaran (Rp)
                 </label>
                 <input
                   id="project-budget"
@@ -219,7 +217,7 @@ export default function ProjectsPage() {
               </div>
               <div>
                 <label className={labelClass} htmlFor="project-color">
-                  Color
+                  Warna
                 </label>
                 <select
                   id="project-color"
@@ -237,7 +235,7 @@ export default function ProjectsPage() {
             </div>
             <div>
               <label className={labelClass} htmlFor="project-description">
-                Description
+                Deskripsi
               </label>
               <textarea
                 id="project-description"
@@ -245,20 +243,20 @@ export default function ProjectsPage() {
                 className={inputClass}
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
-                placeholder="Optional description"
+                placeholder="Boleh dikosongkan"
               />
             </div>
             {error && (
-              <p role="alert" className="text-xs text-status-danger">
+              <p role="alert" className="text-sm text-status-danger">
                 {error}
               </p>
             )}
             <div className="flex items-center gap-2">
               <Button type="submit" size="sm" loading={saving}>
-                {editingId ? "Save Changes" : "Create Project"}
+                {editingId ? "Simpan perubahan" : "Buat proyek"}
               </Button>
               <Button type="button" variant="secondary" size="sm" onClick={closeForm}>
-                Cancel
+                Batal
               </Button>
             </div>
           </form>
@@ -271,7 +269,7 @@ export default function ProjectsPage() {
           padding="none"
           className="py-12 text-center text-sm text-fg-secondary"
         >
-          No projects yet. Click "New Project" to add your first one.
+          Belum ada proyek. Tekan "Proyek baru" untuk menambahkan yang pertama.
         </Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -283,7 +281,7 @@ export default function ProjectsPage() {
                   <div className="flex min-w-0 items-center gap-2">
                     <span
                       className="h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: project.color || "var(--accent-primary)" }}
+                      style={{ backgroundColor: project.color || "rgb(var(--accent-primary))" }}
                       aria-hidden="true"
                     />
                     <h2 className="truncate text-sm font-semibold text-fg-primary">
@@ -296,8 +294,8 @@ export default function ProjectsPage() {
                 </div>
 
                 <div>
-                  <div className="mb-1.5 flex items-center justify-between text-[11px] text-fg-secondary">
-                    <span>Progress</span>
+                  <div className="mb-1.5 flex items-center justify-between text-[13px] text-fg-secondary">
+                    <span>Progres</span>
                     <span className="font-semibold text-fg-primary">{progress}%</span>
                   </div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-bg-elevated">
@@ -305,31 +303,31 @@ export default function ProjectsPage() {
                       className="h-full rounded-full"
                       style={{
                         width: `${progress}%`,
-                        backgroundColor: project.color || "var(--accent-primary)",
+                        backgroundColor: project.color || "rgb(var(--accent-primary))",
                       }}
                     />
                   </div>
-                  <p className="mt-1.5 text-[11px] text-fg-secondary">
-                    {project.taskDone}/{project.taskTotal} tasks completed
+                  <p className="mt-1.5 text-[13px] text-fg-secondary">
+                    {project.taskDone} dari {project.taskTotal} tugas selesai
                   </p>
                 </div>
 
-                <div className="space-y-1 text-[11px] text-fg-secondary">
+                <div className="space-y-1 text-[13px] text-fg-secondary">
                   <p className="flex justify-between gap-2">
-                    <span>Budget used</span>
+                    <span>Terpakai</span>
                     <span className="font-medium text-fg-primary">
                       {formatRupiah(project.budgetUsed)} / {formatRupiah(project.totalBudget)}
                     </span>
                   </p>
                   <p className="flex justify-between gap-2">
-                    <span>Deadline</span>
+                    <span>Tenggat</span>
                     <span className="font-medium text-fg-primary">
-                      {formatDisplayDate(project.deadline)}
+                      {formatDate(project.deadline)}
                     </span>
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2 border-t border-border-default pt-3">
+                <div className="flex items-center gap-2 border-t border-bg-elevated pt-3">
                   <Button
                     variant="secondary"
                     size="sm"
@@ -337,7 +335,7 @@ export default function ProjectsPage() {
                     className="gap-1.5"
                   >
                     <Pencil size={13} aria-hidden="true" />
-                    Edit
+                    Ubah
                   </Button>
                   <Button
                     variant="danger"
@@ -346,7 +344,7 @@ export default function ProjectsPage() {
                     className="gap-1.5"
                   >
                     <Trash2 size={13} aria-hidden="true" />
-                    Delete
+                    Hapus
                   </Button>
                 </div>
               </Card>

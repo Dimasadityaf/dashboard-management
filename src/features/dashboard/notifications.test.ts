@@ -65,13 +65,13 @@ describe("buildNotifications", () => {
 
     expect(notifications.map((item) => item.title)).toEqual([
       "Overdue task",
-      "Project: Website Redesign",
+      "Proyek: Website Redesign",
       "Soon task",
     ]);
-    expect(notifications[0].detail).toContain("Overdue by 2 days");
+    expect(notifications[0].detail).toContain("Terlambat 2 hari");
     expect(notifications[0].tone).toBe("danger");
-    expect(notifications[1].detail).toContain("Due in 2 days");
-    expect(notifications[2].detail).toContain("Due in 4 days");
+    expect(notifications[1].detail).toContain("Tenggat 2 hari lagi (22 Des)");
+    expect(notifications[2].detail).toContain("Tenggat 4 hari lagi (24 Des)");
     expect(notifications[2].to).toBe("/todos");
   });
 
@@ -93,7 +93,7 @@ describe("buildNotifications", () => {
     expect(overBudget).toHaveLength(1);
     expect(overBudget[0]).toMatchObject({
       id: "over-budget",
-      title: "Over budget this month",
+      title: "Pengeluaran melebihi pemasukan",
       to: "/finance",
       tone: "danger",
     });

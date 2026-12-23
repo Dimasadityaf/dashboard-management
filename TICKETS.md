@@ -1,6 +1,7 @@
 # FlowSpace Desktop — Tiket Implementasi MVP v1.0
 
-> Scope: **Semua halaman** — Dashboard, Projects, Finances, Tasks & To-Do, Analytics, Settings (UI mengikuti `UI.jpg`).
+> Scope: **Semua halaman** — Dashboard, Proyek, Keuangan, Tugas, Analitik, Pengaturan.
+> Tiket T01–T26 dan V01–V05 adalah riwayat: nama komponen, label English, dan acuan `UI.jpg` (sudah dihapus) di dalamnya menggambarkan kondisi saat tiket selesai. Kondisi UI sekarang ada di V06 dan `SPEC.md`.
 > Satu tiket = satu hal yang bisa selesai dan dites dalam satu sesi.
 > Catatan: tiket T13/T17–T24 sudah disesuaikan dengan UI dan fitur final (label English, 6 menu, SQLite tersambung penuh, halaman placeholder sudah diganti halaman fungsional).
 
@@ -660,6 +661,30 @@
 
 ---
 
+## V06 — Desain clean di semua halaman
+
+**Tujuan:** Menerapkan `design/flowspace-clean.png` ke aplikasi.
+
+**Langkah kerja:**
+1. Ganti token warna di `src/index.css` dan `tailwind.config.js`, tambah latar `src/assets/latar.svg`, bundel font Inter.
+2. Bangun ulang Sidebar, TopBar, dan kartu Dashboard; ubah `buildDashboardView()` sesuai isi kartu baru.
+3. Hapus komponen yang tidak dipakai lagi (kalender, to-do berfilter, budget meter, kartu metrik lama).
+4. Selaraskan Proyek, Keuangan, Tugas, Analitik, Pengaturan, dan terjemahkan label ke bahasa Indonesia.
+5. Sesuaikan tes dan dokumen.
+
+**Acceptance criteria:**
+- [x] Dashboard cocok dengan gambar desain di 1280×800 tanpa scroll.
+- [x] Selesai, urungkan, dan tambah tugas dari Dashboard tersimpan setelah reload (diuji di mode web).
+- [x] Pencarian, notifikasi, Buat baru, dan ciutkan sidebar tetap berfungsi.
+- [x] Lint, typecheck, 47 tes (9 file), dan `vite build` lolos.
+- [x] Tampil benar di jendela Tauri 1280×800 dengan data SQLite.
+- [ ] Installer dibuat ulang.
+
+**Bergantung pada:** V02, V03, V04, V05
+**Ukuran:** L
+
+---
+
 ## Ringkasan Tiket
 
 | ID | Judul | Ukuran | Bergantung pada |
@@ -696,3 +721,4 @@
 | V03 | Search global TopBar | M | tidak ada |
 | V04 | Kalender multi-bulan & notifikasi | M | V02 |
 | V05 | Mode web di browser (localStorage + seed) | M | tidak ada |
+| V06 | Desain clean di semua halaman | L | V02, V03, V04, V05 |

@@ -1,33 +1,38 @@
-import { format, isValid, parseISO } from "date-fns";
-import { formatRupiah } from "@/shared/utils/formatRupiah";
+import { differenceInCalendarDays, format, parseISO } from "date-fns";
+import {
+  formatDate,
+  formatDayMonth,
+  formatMonthName,
+  getMonthShort,
+} from "@/shared/utils/dateHelpers";
+import { formatCompact, formatRupiah } from "@/shared/utils/formatRupiah";
 import type {
   CashflowPoint,
   DashboardMetrics,
   ProjectWithStats,
-  TaskPriority,
   TaskWithProject,
   TransactionWithProject,
 } from "./types";
 
+export const UPCOMING_LIMIT = 4;
+export const OVERDUE_LIMIT = 2;
+export const PROJECT_LIMIT = 2;
+export const TRANSACTION_LIMIT = 3;
+
 export interface SummaryData {
-  activeProjects: { count: number; label: string; subtitle: string; percent: number };
-  todayTasks: { done: number; total: number; label: string; urgentText: string; percent: number };
-  financialHealth: {
-    value: string;
-    change: string;
-    changeLabel: string;
-    income: string;
-    expenses: string;
-    sparkline: number[];
-  };
+  doneTasks: number;
+  totalTasks: number;
+  activeProjects: number;
+  openTasks: number;
+  importantTasks: number;
+  overdueTasks: number;
 }
 
-export interface DashboardProject {
-  id: string;
-  name: string;
-  progress: number;
-  milestone: string;
-  due: string;
+/** Persentase untuk tiga cincin di kartu Progres. Anggaran bisa lebih dari 100. */
+export interface ProgressData {
+  tasks: number;
+  budget: number;
+  projects: number;
 }
 
 export interface ChartPoint {
@@ -36,128 +41,81 @@ export interface ChartPoint {
   expense: number;
 }
 
+export interface BalanceData {
+  month: string;
+  amount: string;
+}
+
+export interface UpcomingTask {
+  id: string;
+  title: string;
+  due: string;
+}
+
+export interface OverdueTask {
+  id: string;
+  title: string;
+  project: string;
+  daysLate: number;
+}
+
+export interface DashboardProject {
+  id: string;
+  name: string;
+  due: string;
+  done: number;
+  total: number;
+  next: string | null;
+  budget: string;
+}
+
 export interface RecentTransaction {
   id: string;
   label: string;
   amount: string;
-  negative?: boolean;
-}
-
-export interface FinanceBudget {
-  title: string;
-  amount: string;
-  change: string;
-  changeLabel: string;
-  percent: number;
-  transactions: RecentTransaction[];
-}
-
-export type TodoCategoryTone = "project" | "finance" | "documentation";
-export type TodoTagTone = "priority" | "time" | "pending" | "neutral";
-
-export interface TodoDisplay {
-  id: string;
-  title: string;
-  done: boolean;
-  category?: { label: string; tone: TodoCategoryTone };
-  tag?: { label: string; tone: TodoTagTone };
-}
-
-export interface BudgetCategory {
-  label: string;
-  amount: string;
-}
-
-export interface BudgetSummary {
-  spent: string;
-  total: string;
-  percent: number;
-  status: string;
-  categories: BudgetCategory[];
 }
 
 export interface DashboardView {
   summary: SummaryData;
-  projects: DashboardProject[];
+  progress: ProgressData;
   cashflow: ChartPoint[];
-  financeBudget: FinanceBudget;
-  todos: TodoDisplay[];
-  calendarEventDates: string[];
-  budget: BudgetSummary;
+  balance: BalanceData;
+  upcoming: { total: number; items: UpcomingTask[] };
+  overdue: { total: number; items: OverdueTask[] };
+  projects: DashboardProject[];
+  transactions: RecentTransaction[];
 }
 
-const PRIORITY_LABEL: Record<TaskPriority, string> = {
-  tinggi: "High Priority",
-  sedang: "Medium",
-  rendah: "Low",
-};
+type DatedTask = TaskWithProject & { deadline: string };
 
-function parseLocalDate(value: string | null): Date | null {
-  if (!value) return null;
-  const date = parseISO(value);
-  return isValid(date) ? date : null;
-}
-
-function formatShortDate(value: string | null, fallback = "-"): string {
-  const date = parseLocalDate(value);
-  return date ? format(date, "MMM d") : fallback;
-}
-
-function formatMonthShort(month: string): string {
-  const [year, monthNum] = month.split("-").map(Number);
-  const date = new Date(year, monthNum - 1, 1);
-  return isValid(date) ? format(date, "MMM") : month;
-}
-
-function toTodoDisplay(task: TaskWithProject): TodoDisplay {
-  const category = task.projectName
-    ? { label: task.projectName, tone: "project" as const }
-    : { label: "Personal", tone: "documentation" as const };
-
-  let tag: TodoDisplay["tag"];
-  if (task.priority === "tinggi" && task.status !== "done") {
-    tag = { label: PRIORITY_LABEL.tinggi, tone: "priority" };
-  } else if (task.deadline) {
-    tag = { label: formatShortDate(task.deadline), tone: "time" };
-  } else if (task.status === "in-progress") {
-    tag = { label: "In Progress", tone: "pending" };
-  } else if (task.status === "done") {
-    tag = { label: "Done", tone: "neutral" };
-  } else {
-    tag = { label: PRIORITY_LABEL[task.priority], tone: "neutral" };
-  }
-
-  return {
-    id: task.id,
-    title: task.title,
-    done: task.status === "done",
-    category,
-    tag,
-  };
+function percentOf(part: number, whole: number): number {
+  return whole > 0 ? Math.round((part / whole) * 100) : 0;
 }
 
 export function buildDashboardView(input: {
-  metrics: Omit<DashboardMetrics, "cashflowData"> | null;
+  metrics: Pick<DashboardMetrics, "incomeThisMonth" | "expenseThisMonth"> | null;
   projectsSummary: ProjectWithStats[];
   cashflowData: CashflowPoint[];
   tasks: TaskWithProject[];
   transactions: TransactionWithProject[];
+  today?: Date;
 }): DashboardView {
   const { metrics, projectsSummary, cashflowData, tasks, transactions } = input;
-  const activeProjects = projectsSummary.filter((project) => project.status === "aktif");
-  const today = new Date();
+  const today = input.today ?? new Date();
   const todayKey = format(today, "yyyy-MM-dd");
-  const currentMonth = format(today, "yyyy-MM");
 
-  const incomeThisMonth = metrics?.incomeThisMonth ?? 0;
-  const expenseThisMonth = metrics?.expenseThisMonth ?? 0;
-  const doneTasks = tasks.filter((task) => task.status === "done").length;
-  const urgentTasks = tasks.filter(
-    (task) => task.status !== "done" && task.priority === "tinggi",
-  ).length;
-  const upcomingMilestones = tasks.filter(
-    (task) => task.status !== "done" && task.deadline !== null && task.deadline >= todayKey,
-  ).length;
+  const income = metrics?.incomeThisMonth ?? 0;
+  const expense = metrics?.expenseThisMonth ?? 0;
+  const activeProjects = projectsSummary.filter((project) => project.status === "aktif");
+  const openTasks = tasks.filter((task) => task.status !== "done");
+  const doneTasks = tasks.length - openTasks.length;
+
+  const datedTasks = openTasks
+    .filter((task): task is DatedTask => Boolean(task.deadline))
+    .sort((a, b) => a.deadline.localeCompare(b.deadline));
+  const overdueTasks = datedTasks.filter((task) => task.deadline < todayKey);
+  const upcomingTasks = datedTasks.filter((task) => task.deadline >= todayKey);
+
   const averageProgress =
     activeProjects.length > 0
       ? Math.round(
@@ -166,140 +124,66 @@ export function buildDashboardView(input: {
         )
       : 0;
 
-  const netThisMonth = incomeThisMonth - expenseThisMonth;
-  const previousPoint = cashflowData[cashflowData.length - 2];
-  const netPrevious = previousPoint ? previousPoint.income - previousPoint.expense : 0;
-  const changePercent =
-    netPrevious !== 0 ? ((netThisMonth - netPrevious) / Math.abs(netPrevious)) * 100 : 0;
-  const changeText = `${changePercent >= 0 ? "+" : ""}${changePercent.toFixed(1)}%`;
-
-  const projects: DashboardProject[] = activeProjects.slice(0, 3).map((project) => {
-    const projectTasks = tasks
-      .filter((task) => task.projectId === project.id && task.status !== "done")
-      .sort((a, b) => (a.deadline ?? "9999-12-31").localeCompare(b.deadline ?? "9999-12-31"));
-    const nextTask =
-      projectTasks.find((task) => task.deadline !== null && task.deadline >= todayKey) ??
-      projectTasks[0];
-    return {
-      id: project.id,
-      name: project.name,
-      progress: Math.min(100, Math.max(0, project.progress)),
-      milestone: nextTask?.title ?? "No milestone",
-      due: formatShortDate(project.deadline),
-    };
-  });
-
-  const cashflow: ChartPoint[] = cashflowData.map((point) => ({
-    month: formatMonthShort(point.month),
-    income: point.income,
-    expense: point.expense,
-  }));
-
-  const recentTransactions: RecentTransaction[] = transactions
-    .slice()
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, 3)
-    .map((transaction) => ({
-      id: transaction.id,
-      label: transaction.description,
-      amount: `${transaction.type === "pengeluaran" ? "-" : "+"}${formatRupiah(transaction.amount)}`,
-      negative: transaction.type === "pengeluaran",
-    }));
-
-  const financeBudget: FinanceBudget = {
-    title: "Finance budget",
-    amount: formatRupiah(netThisMonth),
-    change: changeText,
-    changeLabel: "this month",
-    percent:
-      incomeThisMonth > 0
-        ? Math.min(100, Math.round((expenseThisMonth / incomeThisMonth) * 100))
-        : 0,
-    transactions: recentTransactions,
-  };
-
-  const eventDates = new Set<string>();
-  for (const task of tasks) {
-    const date = parseLocalDate(task.deadline);
-    if (date && task.status !== "done") {
-      eventDates.add(format(date, "yyyy-MM-dd"));
-    }
-  }
-  for (const project of activeProjects) {
-    const date = parseLocalDate(project.deadline);
-    if (date) {
-      eventDates.add(format(date, "yyyy-MM-dd"));
-    }
-  }
-
-  const categoryTotals = new Map<string, number>();
-  for (const transaction of transactions) {
-    if (transaction.type !== "pengeluaran" || !transaction.date.startsWith(currentMonth)) continue;
-    categoryTotals.set(
-      transaction.category,
-      (categoryTotals.get(transaction.category) ?? 0) + transaction.amount,
-    );
-  }
-  const topCategories = [...categoryTotals.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 3)
-    .map(([label, amount]) => ({ label, amount: formatRupiah(amount) }));
-  const overBudget = expenseThisMonth > incomeThisMonth;
-
-  const budget: BudgetSummary = {
-    spent: formatRupiah(expenseThisMonth),
-    total: formatRupiah(incomeThisMonth),
-    percent:
-      incomeThisMonth > 0
-        ? Math.min(100, Math.round((expenseThisMonth / incomeThisMonth) * 100))
-        : 0,
-    status: overBudget ? "Over Budget" : "On Track",
-    categories: [
-      ...topCategories,
-      { label: "Remaining", amount: formatRupiah(incomeThisMonth - expenseThisMonth) },
-    ],
-  };
-
   return {
     summary: {
-      activeProjects: {
-        count: metrics?.activeProjects ?? 0,
-        label: "Ongoing",
-        subtitle: `${upcomingMilestones} upcoming milestones`,
-        percent: Math.min(100, Math.max(0, averageProgress)),
-      },
-      todayTasks: {
-        done: doneTasks,
-        total: tasks.length,
-        label: "Completed",
-        urgentText: `${urgentTasks} pending urgent`,
-        percent: tasks.length > 0 ? Math.round((doneTasks / tasks.length) * 100) : 0,
-      },
-      financialHealth: {
-        value: formatRupiah(netThisMonth),
-        change: changeText,
-        changeLabel: "this month",
-        income: formatRupiah(incomeThisMonth),
-        expenses: formatRupiah(expenseThisMonth),
-        sparkline: cashflowData.map((point) => point.income - point.expense),
-      },
+      doneTasks,
+      totalTasks: tasks.length,
+      activeProjects: activeProjects.length,
+      openTasks: openTasks.length,
+      importantTasks: openTasks.filter((task) => task.priority === "tinggi").length,
+      overdueTasks: overdueTasks.length,
     },
-    projects,
-    cashflow,
-    financeBudget,
-    // Open tasks without a deadline (e.g. quick-add) stay at the top of the dashboard list.
-    todos: [...tasks]
-      .sort((a, b) => {
-        const aDone = a.status === "done" ? 1 : 0;
-        const bDone = b.status === "done" ? 1 : 0;
-        if (aDone !== bDone) return aDone - bDone;
-        if (aDone === 0 && (a.deadline === null) !== (b.deadline === null)) {
-          return a.deadline === null ? -1 : 1;
-        }
-        return 0;
-      })
-      .map(toTodoDisplay),
-    calendarEventDates: [...eventDates].sort(),
-    budget,
+    progress: {
+      tasks: percentOf(doneTasks, tasks.length),
+      // Tanpa pemasukan, pengeluaran berapa pun sudah melewati anggaran.
+      budget: income > 0 ? percentOf(expense, income) : expense > 0 ? 100 : 0,
+      projects: averageProgress,
+    },
+    cashflow: cashflowData.map((point) => ({
+      month: getMonthShort(point.month),
+      income: point.income,
+      expense: point.expense,
+    })),
+    balance: { month: formatMonthName(today), amount: formatRupiah(income - expense) },
+    upcoming: {
+      total: upcomingTasks.length,
+      items: upcomingTasks.slice(0, UPCOMING_LIMIT).map((task) => ({
+        id: task.id,
+        title: task.title,
+        due: task.deadline === todayKey ? "Hari ini" : formatDayMonth(task.deadline),
+      })),
+    },
+    overdue: {
+      total: overdueTasks.length,
+      items: overdueTasks.slice(0, OVERDUE_LIMIT).map((task) => ({
+        id: task.id,
+        title: task.title,
+        project: task.projectName ?? "Pribadi",
+        daysLate: differenceInCalendarDays(today, parseISO(task.deadline)),
+      })),
+    },
+    projects: activeProjects.slice(0, PROJECT_LIMIT).map((project) => {
+      const next =
+        upcomingTasks.find((task) => task.projectId === project.id) ??
+        openTasks.find((task) => task.projectId === project.id);
+      return {
+        id: project.id,
+        name: project.name,
+        due: formatDate(project.deadline),
+        done: project.taskDone,
+        total: project.taskTotal,
+        next: next?.title ?? null,
+        budget: `Rp ${formatCompact(project.budgetUsed)} terpakai dari Rp ${formatCompact(project.totalBudget)}`,
+      };
+    }),
+    transactions: transactions
+      .slice()
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, TRANSACTION_LIMIT)
+      .map((transaction) => ({
+        id: transaction.id,
+        label: transaction.description,
+        amount: `${transaction.type === "pengeluaran" ? "-" : "+"}${formatRupiah(transaction.amount)}`,
+      })),
   };
 }

@@ -24,15 +24,15 @@ export default function SettingsPage() {
     const trimmed = name.trim();
     if (!trimmed) return;
     setProfile(trimmed, plan.trim() || "Member");
-    showToast("Profile saved.");
+    showToast("Profil disimpan.");
   };
 
   return (
     <div className={pageContainerClass}>
       <header>
-        <h1 className="text-2xl font-bold tracking-tight text-fg-primary">Settings</h1>
-        <p className="mt-1 text-xs text-fg-secondary">
-          Manage your profile and review local application data.
+        <h1 className="text-[28px] font-semibold leading-[34px] text-fg-primary">Pengaturan</h1>
+        <p className="text-sm leading-5 text-fg-secondary">
+          Atur profil dan lihat ringkasan data lokal.
         </p>
       </header>
 
@@ -40,67 +40,67 @@ export default function SettingsPage() {
 
       <div className="grid gap-4 xl:grid-cols-2">
         <Card variant="default" padding="none" className="p-5">
-          <h2 className="text-base font-semibold text-fg-primary">Profile</h2>
-          <p className="mt-1 text-[11px] text-fg-secondary">
-            Shown on the sidebar and dashboard greeting.
+          <h2 className="text-lg font-semibold text-fg-primary">Profil</h2>
+          <p className="mt-1 text-[13px] text-fg-secondary">
+            Tampil di sapaan dan avatar Dashboard.
           </p>
           <form onSubmit={handleSubmit} className="mt-4 space-y-4">
             <div>
               <label className={labelClass} htmlFor="settings-name">
-                Display name
+                Nama tampilan
               </label>
               <input
                 id="settings-name"
                 className={inputClass}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Your name"
+                placeholder="Nama Anda"
               />
             </div>
             <div>
               <label className={labelClass} htmlFor="settings-plan">
-                Plan label
+                Label paket
               </label>
               <input
                 id="settings-plan"
                 className={inputClass}
                 value={plan}
                 onChange={(e) => setPlan(e.target.value)}
-                placeholder="e.g. Pro Member"
+                placeholder="Misalnya Pro Member"
               />
             </div>
             <Button type="submit" size="sm" disabled={!name.trim()}>
-              Save Profile
+              Simpan profil
             </Button>
           </form>
         </Card>
 
         <Card variant="default" padding="none" className="p-5">
-          <h2 className="text-base font-semibold text-fg-primary">About &amp; Local Data</h2>
-          <dl className="mt-4 space-y-3 text-xs">
+          <h2 className="text-lg font-semibold text-fg-primary">Tentang dan data lokal</h2>
+          <dl className="mt-4 space-y-3 text-sm">
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-fg-secondary">Application</dt>
+              <dt className="text-fg-secondary">Aplikasi</dt>
               <dd className="font-medium text-fg-primary">FlowSpace Desktop 1.1.0</dd>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-fg-secondary">Storage</dt>
-              <dd className="font-medium text-fg-primary">Local SQLite (flowspace.db)</dd>
+              <dt className="text-fg-secondary">Penyimpanan</dt>
+              <dd className="font-medium text-fg-primary">SQLite lokal (flowspace.db)</dd>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-fg-secondary">Projects</dt>
+              <dt className="text-fg-secondary">Proyek</dt>
               <dd className="font-medium text-fg-primary">{projects.length}</dd>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-fg-secondary">Tasks</dt>
+              <dt className="text-fg-secondary">Tugas</dt>
               <dd className="font-medium text-fg-primary">{tasks.length}</dd>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <dt className="text-fg-secondary">Transactions</dt>
+              <dt className="text-fg-secondary">Transaksi</dt>
               <dd className="font-medium text-fg-primary">{transactions.length}</dd>
             </div>
           </dl>
-          <p className="mt-5 border-t border-border-default pt-4 text-[11px] text-fg-secondary">
-            All data is stored offline on this device. No login and no cloud sync.
+          <p className="mt-5 border-t border-bg-elevated pt-4 text-[13px] text-fg-secondary">
+            Semua data tersimpan di perangkat ini, tanpa login dan tanpa sinkronisasi cloud.
           </p>
         </Card>
       </div>

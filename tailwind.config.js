@@ -1,3 +1,5 @@
+const token = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
@@ -5,27 +7,33 @@ export default {
     extend: {
       colors: {
         bg: {
-          primary: "var(--bg-primary)",
-          surface: "var(--bg-surface)",
-          elevated: "var(--bg-elevated)",
+          primary: token("bg-primary"),
+          surface: token("bg-surface"),
+          elevated: token("bg-elevated"),
         },
         fg: {
-          primary: "var(--fg-primary)",
-          secondary: "var(--fg-secondary)",
+          primary: token("fg-primary"),
+          secondary: token("fg-secondary"),
         },
         accent: {
-          primary: "var(--accent-primary)",
-          hover: "var(--accent-hover)",
+          primary: token("accent-primary"),
+          hover: token("accent-hover"),
+          muted: token("accent-muted"),
         },
         border: {
-          default: "var(--border-default)",
+          default: token("border-default"),
+          strong: token("border-strong"),
         },
+        notice: token("notice"),
         status: {
-          success: "var(--status-success)",
-          warning: "var(--status-warning)",
-          danger: "var(--status-danger)",
-          info: "var(--status-info)",
+          success: token("status-success"),
+          warning: token("status-warning"),
+          danger: token("status-danger"),
+          info: token("status-info"),
         },
+      },
+      borderRadius: {
+        card: "28px",
       },
     },
   },

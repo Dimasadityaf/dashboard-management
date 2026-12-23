@@ -6,22 +6,27 @@ Dashboard pribadi offline-first untuk mengelola proyek, keuangan, dan to-do dala
 
 | Menu | Isi |
 |---|---|
-| **Dashboard** | Ringkasan (Active Projects, Today's Tasks, Financial Health), search global + notifikasi di TopBar, daftar proyek aktif, grafik Cashflow 6 bulan + ringkasan Finance Budget, To-Do List (filter + quick add + checkbox), kalender Upcoming Deadlines multi-bulan, Financial Budget Meter. |
-| **Projects** | CRUD proyek (nama, deskripsi, tanggal mulai, deadline, status, budget, warna), progress dari tugas, budget terpakai dari transaksi. |
-| **Finances** | CRUD transaksi pemasukan/pengeluaran (tanggal, deskripsi, jumlah, kategori, catatan, proyek opsional), ringkasan bulan berjalan. |
-| **Tasks & To-Do** | CRUD tugas (judul, proyek, status, prioritas, deadline, deskripsi), toggle selesai. |
-| **Analytics** | Total 6 bulan (income, expenses, net), task completion, grafik cashflow, pengeluaran per kategori bulan berjalan, progress proyek. |
-| **Settings** | Profil (nama & plan label, tersimpan di localStorage), info data lokal dan jumlah baris database. |
+| **Dashboard** | Ringkasan tugas dan proyek, grafik Arus kas 6 bulan, cincin Progres (tugas, anggaran, proyek), Tenggat berikutnya dengan checkbox, Perlu dikejar (tugas terlambat) + tambah tugas cepat, Proyek berjalan, Transaksi terakhir. TopBar berisi sapaan, Buat baru, pencarian, notifikasi, dan avatar. |
+| **Proyek** | CRUD proyek (nama, deskripsi, tanggal mulai, deadline, status, budget, warna), progress dari tugas, budget terpakai dari transaksi. |
+| **Keuangan** | CRUD transaksi pemasukan/pengeluaran (tanggal, deskripsi, jumlah, kategori, catatan, proyek opsional), ringkasan bulan berjalan. |
+| **Tugas** | CRUD tugas (judul, proyek, status, prioritas, deadline, deskripsi), toggle selesai. |
+| **Analitik** | Total 6 bulan (pemasukan, pengeluaran, sisa), persentase tugas selesai, grafik arus kas, transaksi terakhir, pengeluaran per kategori bulan berjalan, progres proyek. |
+| **Pengaturan** | Profil (nama & label paket, tersimpan di localStorage), info data lokal dan jumlah baris database. |
 
-Label UI memakai bahasa Inggris mengikuti desain `UI.jpg`. Format uang `Rp 1.250.000`.
+Label UI memakai bahasa Indonesia dan tema terang monokrom mengikuti `design/flowspace-clean.png` (sumber `design/flowspace-clean.figcraft`). Format uang `Rp 1.250.000`, bentuk ringkas `4,7 jt`.
 
-**v1.1:** ikon & metadata FlowSpace, quick-add langsung tampil di To-Do, loading/error state + toast di semua halaman, search global TopBar (shortcut `/`, Esc), kalender multi-bulan, dan dropdown notifikasi (deadline ≤ 7 hari / overdue + over budget).
+![Desain Dashboard FlowSpace](design/flowspace-clean.png)
+
+**v1.1:** ikon & metadata FlowSpace, quick-add langsung tampil di To-Do, loading/error state + toast di semua halaman, search global TopBar (shortcut `/`, Esc), dan dropdown notifikasi (tenggat ≤ 7 hari / terlambat + pengeluaran melebihi pemasukan).
+
+**Belum dirilis:** desain baru di semua halaman (lihat `CHANGELOG.md`). Kalender bulanan dari v1.1 diganti daftar Tenggat berikutnya dan Perlu dikejar.
 
 ## Tech Stack
 
 - Tauri 2 (`productName`: FlowSpace, package Cargo: `flowspace`, versi 1.1.0, identifier: `com.flowspace.desktop`; ikon sumber `assets/icon.svg` → `icon.png`)
 - React 19 + TypeScript + Vite 8
 - Tailwind CSS 3 + lucide-react + Recharts 2 + date-fns 3
+- Font Inter lewat `@fontsource-variable/inter` (ikut dalam aplikasi, tetap tampil saat offline)
 - Zustand 4 (`dashboardStore`, `uiStore` dengan persist)
 - React Router v6
 - SQLite lokal via `tauri-plugin-sql` (file `flowspace.db`)
@@ -47,8 +52,8 @@ npm run dev:web        # buka mode web di browser (localStorage + seed contoh)
 ```bash
 npm run lint           # Biome check
 npx tsc --noEmit       # typecheck
-npm test               # 38 tes (9 file)
-npm run coverage       # coverage Vitest (statements 75,08%)
+npm test               # 47 tes (9 file)
+npm run coverage       # coverage Vitest (statements 75,45%)
 ```
 
 ## Build Installer Windows
@@ -77,13 +82,13 @@ src/
 ├── api/webDb.ts    # adapter mode web (localStorage + seed)
 ├── db/             # koneksi, migrasi SQL, query builder
 ├── features/
-│   ├── dashboard/  # komponen, store, hooks, dashboardMetrics (view model), types
+│   ├── dashboard/  # komponen, store, dashboardMetrics (view model), types
 │   ├── projects/   # ProjectsPage
 │   ├── finance/    # FinancePage
 │   ├── tasks/      # TasksPage
 │   ├── analytics/  # AnalyticsPage
 │   └── settings/   # SettingsPage
-└── shared/         # komponen dasar (Button, Card, Badge, formStyles), utils, constants, types
+└── shared/         # komponen dasar (Button, Card, Badge, formStyles, uiStyles), utils, constants
 ```
 
 ## Dokumen

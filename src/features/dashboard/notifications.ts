@@ -1,4 +1,5 @@
-import { differenceInCalendarDays, format, isValid, parseISO } from "date-fns";
+import { differenceInCalendarDays, isValid, parseISO } from "date-fns";
+import { formatDayMonth } from "@/shared/utils/dateHelpers";
 import { formatRupiah } from "@/shared/utils/formatRupiah";
 import type { ProjectWithStats, TaskWithProject } from "./types";
 
@@ -13,12 +14,9 @@ export interface DashboardNotification {
 function describeDeadline(date: Date, today: Date): string | null {
   const daysLeft = differenceInCalendarDays(date, today);
   if (daysLeft > 7) return null;
-  if (daysLeft < 0) {
-    const overdue = Math.abs(daysLeft);
-    return `Overdue by ${overdue} day${overdue === 1 ? "" : "s"}`;
-  }
-  if (daysLeft === 0) return "Due today";
-  return `Due in ${daysLeft} day${daysLeft === 1 ? "" : "s"} (${format(date, "MMM d")})`;
+  if (daysLeft < 0) return `Terlambat ${Math.abs(daysLeft)} hari`;
+  if (daysLeft === 0) return "Tenggat hari ini";
+  return `Tenggat ${daysLeft} hari lagi (${formatDayMonth(date)})`;
 }
 
 export function buildNotifications(input: {
@@ -42,7 +40,7 @@ export function buildNotifications(input: {
       notification: {
         id: `task-${task.id}`,
         title: task.title,
-        detail: `${detail} · ${task.projectName ?? "Personal"}`,
+        detail: `${detail}, ${task.projectName ?? "Pribadi"}`,
         to: "/todos",
         tone: daysLeft < 0 ? "danger" : "warning",
       },
@@ -60,8 +58,8 @@ export function buildNotifications(input: {
       sortKey: daysLeft,
       notification: {
         id: `project-${project.id}`,
-        title: `Project: ${project.name}`,
-        detail: `${detail} deadline`,
+        title: `Proyek: ${project.name}`,
+        detail,
         to: "/projects",
         tone: daysLeft < 0 ? "danger" : "warning",
       },
@@ -76,8 +74,8 @@ export function buildNotifications(input: {
   if (metrics && metrics.expenseThisMonth > metrics.incomeThisMonth) {
     notifications.push({
       id: "over-budget",
-      title: "Over budget this month",
-      detail: `Expenses exceed income by ${formatRupiah(
+      title: "Pengeluaran melebihi pemasukan",
+      detail: `Selisih bulan ini ${formatRupiah(
         metrics.expenseThisMonth - metrics.incomeThisMonth,
       )}`,
       to: "/finance",

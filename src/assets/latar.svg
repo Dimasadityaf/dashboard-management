@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="a" x1=".2" y1="0" x2=".7" y2="1"><stop stop-color="#F3F3F5"/><stop offset="1" stop-color="#CFCFD3"/></linearGradient>
+    <linearGradient id="b" x1="0" y1=".1" x2=".9" y2=".9"><stop stop-color="#CACACF"/><stop offset="1" stop-color="#F1F1F3"/></linearGradient>
+    <linearGradient id="c" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#CDCDD2"/><stop offset="1" stop-color="#EFEFF1"/></linearGradient>
+    <filter id="f" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="14"/></filter>
+  </defs>
+  <rect width="1280" height="800" fill="#DEDEE1"/>
+  <path filter="url(#f)" fill="url(#a)" d="M180 -80C520 40 420 330 700 420S1120 560 1000 900L1400 900L1400 -80Z"/>
+  <path filter="url(#f)" fill="url(#b)" d="M620 -80C700 160 1010 150 1050 380S1240 640 1400 660L1400 -80Z"/>
+  <path filter="url(#f)" fill="url(#c)" d="M-60 420C200 400 330 560 420 900L-60 900Z"/>
+</svg>

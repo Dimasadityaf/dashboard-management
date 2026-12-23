@@ -1,4 +1,3 @@
-import { format, parseISO } from "date-fns";
 import { Plus } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { createTask, deleteTask, updateTask } from "@/api/db";
@@ -15,17 +14,19 @@ import {
   pageContainerClass,
   selectClass,
 } from "@/shared/components/formStyles";
+import { checkboxClass } from "@/shared/components/uiStyles";
+import { formatDate } from "@/shared/utils/dateHelpers";
 
 const STATUS_LABEL: Record<TaskWithProject["status"], string> = {
-  todo: "To Do",
-  "in-progress": "In Progress",
-  done: "Done",
+  todo: "Belum mulai",
+  "in-progress": "Dikerjakan",
+  done: "Selesai",
 };
 
 const PRIORITY_LABEL: Record<TaskWithProject["priority"], string> = {
-  tinggi: "High",
-  sedang: "Medium",
-  rendah: "Low",
+  tinggi: "Tinggi",
+  sedang: "Sedang",
+  rendah: "Rendah",
 };
 
 function emptyForm(): TaskInput {
@@ -40,9 +41,7 @@ function emptyForm(): TaskInput {
 }
 
 function formatDisplayDate(value: string | null): string {
-  if (!value) return "No deadline";
-  const date = parseISO(value);
-  return Number.isNaN(date.getTime()) ? value : format(date, "MMM d, yyyy");
+  return value ? formatDate(value) : "Tanpa tenggat";
 }
 
 function toInput(task: TaskWithProject, status: TaskWithProject["status"]): TaskInput {
@@ -92,7 +91,7 @@ export default function TasksPage() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!form.title.trim()) {
-      setError("Title is required.");
+      setError("Judul wajib diisi.");
       return;
     }
     setSaving(true);
@@ -105,10 +104,10 @@ export default function TasksPage() {
         await createTask(input);
       }
       await fetchAll();
-      showToast(editingId ? "Task updated." : "Task created.");
+      showToast(editingId ? "Tugas diperbarui." : "Tugas dibuat.");
       closeForm();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save task.");
+      setError(err instanceof Error ? err.message : "Tugas gagal disimpan.");
     } finally {
       setSaving(false);
     }
@@ -118,21 +117,21 @@ export default function TasksPage() {
     try {
       await updateTask(task.id, toInput(task, task.status === "done" ? "todo" : "done"));
       await fetchAll();
-      showToast(task.status === "done" ? "Task reopened." : "Task completed.");
+      showToast(task.status === "done" ? "Tugas dibuka lagi." : "Tugas selesai.");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to update task.", "error");
+      showToast(err instanceof Error ? err.message : "Tugas gagal diperbarui.", "error");
       await fetchAll();
     }
   };
 
   const handleDelete = async (task: TaskWithProject) => {
-    if (!window.confirm(`Delete task "${task.title}"?`)) return;
+    if (!window.confirm(`Hapus tugas "${task.title}"?`)) return;
     try {
       await deleteTask(task.id);
       await fetchAll();
-      showToast("Task deleted.");
+      showToast("Tugas dihapus.");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to delete task.", "error");
+      showToast(err instanceof Error ? err.message : "Tugas gagal dihapus.", "error");
     }
   };
 
@@ -140,14 +139,14 @@ export default function TasksPage() {
     <div className={pageContainerClass}>
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-fg-primary">Tasks &amp; To-Do</h1>
-          <p className="mt-1 text-xs text-fg-secondary">
-            Track tasks, priorities, deadlines, and project assignments.
+          <h1 className="text-[28px] font-semibold leading-[34px] text-fg-primary">Tugas</h1>
+          <p className="text-sm leading-5 text-fg-secondary">
+            Pantau tugas, prioritas, tenggat, dan proyeknya.
           </p>
         </div>
         <Button size="sm" onClick={openNew} className="gap-1.5">
           <Plus size={15} aria-hidden="true" />
-          New Task
+          Tugas baru
         </Button>
       </header>
 
@@ -155,26 +154,26 @@ export default function TasksPage() {
 
       {formOpen && (
         <Card variant="default" padding="none" className="p-5">
-          <h2 className="mb-4 text-base font-semibold text-fg-primary">
-            {editingId ? "Edit Task" : "New Task"}
+          <h2 className="mb-4 text-lg font-semibold text-fg-primary">
+            {editingId ? "Ubah tugas" : "Tugas baru"}
           </h2>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
               <div>
                 <label className={labelClass} htmlFor="task-title">
-                  Title
+                  Judul
                 </label>
                 <input
                   id="task-title"
                   className={inputClass}
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  placeholder="Task title"
+                  placeholder="Judul tugas"
                 />
               </div>
               <div>
                 <label className={labelClass} htmlFor="task-project">
-                  Project
+                  Proyek
                 </label>
                 <select
                   id="task-project"
@@ -182,7 +181,7 @@ export default function TasksPage() {
                   value={form.projectId ?? ""}
                   onChange={(e) => setForm({ ...form, projectId: e.target.value || null })}
                 >
-                  <option value="">Personal (no project)</option>
+                  <option value="">Pribadi (tanpa proyek)</option>
                   {projects.map((project) => (
                     <option key={project.id} value={project.id}>
                       {project.name}
@@ -202,14 +201,14 @@ export default function TasksPage() {
                     setForm({ ...form, status: e.target.value as TaskInput["status"] })
                   }
                 >
-                  <option value="todo">To Do</option>
-                  <option value="in-progress">In Progress</option>
-                  <option value="done">Done</option>
+                  <option value="todo">Belum mulai</option>
+                  <option value="in-progress">Dikerjakan</option>
+                  <option value="done">Selesai</option>
                 </select>
               </div>
               <div>
                 <label className={labelClass} htmlFor="task-priority">
-                  Priority
+                  Prioritas
                 </label>
                 <select
                   id="task-priority"
@@ -219,14 +218,14 @@ export default function TasksPage() {
                     setForm({ ...form, priority: e.target.value as TaskInput["priority"] })
                   }
                 >
-                  <option value="rendah">Low</option>
-                  <option value="sedang">Medium</option>
-                  <option value="tinggi">High</option>
+                  <option value="rendah">Rendah</option>
+                  <option value="sedang">Sedang</option>
+                  <option value="tinggi">Tinggi</option>
                 </select>
               </div>
               <div>
                 <label className={labelClass} htmlFor="task-deadline">
-                  Deadline (optional)
+                  Tenggat (opsional)
                 </label>
                 <input
                   id="task-deadline"
@@ -238,28 +237,28 @@ export default function TasksPage() {
               </div>
               <div>
                 <label className={labelClass} htmlFor="task-description">
-                  Description
+                  Deskripsi
                 </label>
                 <input
                   id="task-description"
                   className={inputClass}
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  placeholder="Optional description"
+                  placeholder="Boleh dikosongkan"
                 />
               </div>
             </div>
             {error && (
-              <p role="alert" className="text-xs text-status-danger">
+              <p role="alert" className="text-sm text-status-danger">
                 {error}
               </p>
             )}
             <div className="flex items-center gap-2">
               <Button type="submit" size="sm" loading={saving}>
-                {editingId ? "Save Changes" : "Create Task"}
+                {editingId ? "Simpan perubahan" : "Buat tugas"}
               </Button>
               <Button type="button" variant="secondary" size="sm" onClick={closeForm}>
-                Cancel
+                Batal
               </Button>
             </div>
           </form>
@@ -272,19 +271,19 @@ export default function TasksPage() {
           padding="none"
           className="py-12 text-center text-sm text-fg-secondary"
         >
-          No tasks yet. Click "New Task" to add one.
+          Belum ada tugas. Tekan "Tugas baru" untuk menambahkan.
         </Card>
       ) : (
         <Card variant="default" padding="none" className="overflow-hidden">
-          <ul className="divide-y divide-border-default/70">
+          <ul className="divide-y divide-bg-elevated">
             {tasks.map((task) => (
-              <li key={task.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-xs">
+              <li key={task.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
                 <input
                   type="checkbox"
                   checked={task.status === "done"}
                   onChange={() => handleToggle(task)}
-                  aria-label={`Mark "${task.title}" as ${task.status === "done" ? "to do" : "done"}`}
-                  className="h-4 w-4 shrink-0 cursor-pointer rounded accent-[#ff4f2a]"
+                  aria-label={`Tandai "${task.title}" ${task.status === "done" ? "belum selesai" : "selesai"}`}
+                  className={checkboxClass}
                 />
                 <div className="min-w-[160px] flex-1">
                   <p
@@ -294,20 +293,20 @@ export default function TasksPage() {
                   >
                     {task.title}
                   </p>
-                  <p className="text-[11px] text-fg-secondary">
-                    {task.projectName ?? "Personal"} · {formatDisplayDate(task.deadline)}
+                  <p className="text-[13px] text-fg-secondary">
+                    {task.projectName ?? "Pribadi"}, {formatDisplayDate(task.deadline)}
                   </p>
                 </div>
-                <span className="w-20 shrink-0 text-fg-secondary">{STATUS_LABEL[task.status]}</span>
+                <span className="w-24 shrink-0 text-fg-secondary">{STATUS_LABEL[task.status]}</span>
                 <Badge variant={getTaskPriorityBadge(task.priority)} size="sm">
                   {PRIORITY_LABEL[task.priority]}
                 </Badge>
                 <div className="flex shrink-0 items-center gap-1.5">
                   <Button variant="secondary" size="sm" onClick={() => openEdit(task)}>
-                    Edit
+                    Ubah
                   </Button>
                   <Button variant="danger" size="sm" onClick={() => handleDelete(task)}>
-                    Delete
+                    Hapus
                   </Button>
                 </div>
               </li>

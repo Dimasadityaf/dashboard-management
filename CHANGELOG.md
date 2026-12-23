@@ -5,9 +5,30 @@ Semua perubahan penting FlowSpace Desktop dicatat di file ini.
 ## [Unreleased]
 
 ### Added
+- Desain baru "clean" di semua halaman, acuan `design/flowspace-clean.png`: tema terang monokrom, kartu bersudut besar, sidebar mengambang, logo F hitam.
+- Dashboard: kartu Ringkasan, Arus kas, Progres (tiga cincin), Tenggat berikutnya, Perlu dikejar, Proyek berjalan, dan Transaksi terakhir; muat tanpa scroll di 1280×800.
+- Kartu "Tambah tugas" berubah menjadi form singkat (judul, tenggat, prioritas) langsung di Dashboard.
+- Tombol "Urungkan" di toast setelah tugas diselesaikan dari Dashboard.
+- Daftar proyek aktif di sidebar.
+- Font Inter dibundel lewat `@fontsource-variable/inter`.
 - Mode web di browser: `src/api/webDb.ts` menyimpan proyek/tugas/transaksi di `localStorage` (`flowspace-web-db-v1`) dengan seed contoh 4 proyek / 15 tugas / 36 transaksi; `api/db.ts` otomatis memilih adapter ini saat `__TAURI_INTERNALS__` tidak tersedia (Tauri tetap SQLite).
 - Script `npm run dev:web` untuk membuka aplikasi di browser.
-- Tes adapter web (`src/api/webDb.test.ts`): total 38 tes lolos (9 file), coverage statements 75,08%.
+- Tes adapter web (`src/api/webDb.test.ts`).
+
+### Changed
+- Seluruh label, pesan, dan tanggal di aplikasi kini berbahasa Indonesia; sapaan mengikuti jam.
+- Pencarian TopBar menjadi tombol yang membuka panel (shortcut `/` tetap berlaku); menu tertutup saat klik di luar.
+- Profil pindah dari bawah sidebar ke avatar di TopBar; lebar sidebar 280px menjadi 200px (ciut tetap 72px).
+- Persentase anggaran bisa menampilkan nilai di atas 100% saat pengeluaran melebihi pemasukan.
+- Token warna memakai channel RGB sehingga warna transparan Tailwind (latar badge, ring fokus) benar-benar tampil.
+
+### Removed
+- Kalender bulanan, filter to-do, dan Financial Budget Meter di Dashboard, beserta komponennya (`UpcomingDeadlines`, `TodoList`, `BudgetMeter`, `SummaryMetrics`, `MetricCard`, `ProgressRing`, `ProjectCard`, `ProjectCardList`). Pengeluaran per kategori tetap ada di Analitik.
+- File yang tidak dipakai lagi: `UI.jpg` (acuan tema gelap), `public/tauri.svg`, `src/features/dashboard/hooks/`, dan `src/shared/types/`.
+
+### Verification
+- Lint dan typecheck lolos; 47 tes lolos (9 file); coverage statements 75,45% (branches 63,5%, functions 75,88%, lines 74,54%).
+- Installer desktop belum dibuat ulang untuk perubahan ini.
 
 ## [1.1.0] - 2026-12-20
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatRupiah } from "./formatRupiah";
+import { formatCompact, formatRupiah } from "./formatRupiah";
 
 describe("formatRupiah", () => {
   it("formats positive number with Rupiah prefix and dots", () => {
@@ -20,5 +20,14 @@ describe("formatRupiah", () => {
 
   it("formats small number", () => {
     expect(formatRupiah(500)).toBe("Rp 500");
+  });
+});
+
+describe("formatCompact", () => {
+  it("shortens amounts the Indonesian way", () => {
+    expect(formatCompact(4700000)).toBe("4,7 jt");
+    expect(formatCompact(50000000)).toBe("50 jt");
+    expect(formatCompact(750000)).toBe("750 rb");
+    expect(formatCompact(0)).toBe("0");
   });
 });

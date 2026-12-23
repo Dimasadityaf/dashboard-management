@@ -16,6 +16,7 @@ import {
   selectClass,
 } from "@/shared/components/formStyles";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/shared/constants/categories";
+import { formatDate } from "@/shared/utils/dateHelpers";
 import { formatRupiah } from "@/shared/utils/formatRupiah";
 
 function emptyForm(): TransactionInput {
@@ -28,12 +29,6 @@ function emptyForm(): TransactionInput {
     notes: "",
     projectId: null,
   };
-}
-
-function formatDisplayDate(value: string): string {
-  const [year, month, day] = value.split("-").map(Number);
-  if (!year || !month || !day) return value;
-  return format(new Date(year, month - 1, day), "MMM d, yyyy");
 }
 
 export default function FinancePage() {
@@ -93,11 +88,11 @@ export default function FinancePage() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!form.description.trim() || !form.date || !form.category) {
-      setError("Date, description, and category are required.");
+      setError("Tanggal, deskripsi, dan kategori wajib diisi.");
       return;
     }
     if (form.amount <= 0 || Number.isNaN(form.amount)) {
-      setError("Amount must be greater than zero.");
+      setError("Jumlah harus lebih dari nol.");
       return;
     }
     setSaving(true);
@@ -110,23 +105,23 @@ export default function FinancePage() {
         await createTransaction(input);
       }
       await fetchAll();
-      showToast(editingId ? "Transaction updated." : "Transaction added.");
+      showToast(editingId ? "Transaksi diperbarui." : "Transaksi ditambahkan.");
       closeForm();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save transaction.");
+      setError(err instanceof Error ? err.message : "Transaksi gagal disimpan.");
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (transaction: TransactionWithProject) => {
-    if (!window.confirm(`Delete transaction "${transaction.description}"?`)) return;
+    if (!window.confirm(`Hapus transaksi "${transaction.description}"?`)) return;
     try {
       await deleteTransaction(transaction.id);
       await fetchAll();
-      showToast("Transaction deleted.");
+      showToast("Transaksi dihapus.");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to delete transaction.", "error");
+      showToast(err instanceof Error ? err.message : "Transaksi gagal dihapus.", "error");
     }
   };
 
@@ -137,14 +132,14 @@ export default function FinancePage() {
     <div className={pageContainerClass}>
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-fg-primary">Finances</h1>
-          <p className="mt-1 text-xs text-fg-secondary">
-            Record income and expenses, linked to your projects.
+          <h1 className="text-[28px] font-semibold leading-[34px] text-fg-primary">Keuangan</h1>
+          <p className="text-sm leading-5 text-fg-secondary">
+            Catat pemasukan dan pengeluaran, terhubung ke proyek.
           </p>
         </div>
         <Button size="sm" onClick={openNew} className="gap-1.5">
           <Plus size={15} aria-hidden="true" />
-          New Transaction
+          Transaksi baru
         </Button>
       </header>
 
@@ -152,29 +147,31 @@ export default function FinancePage() {
 
       <section className="grid gap-4 md:grid-cols-3">
         <Card variant="default" padding="none" className="p-4">
-          <p className="text-[11px] text-fg-secondary">Income this month</p>
-          <p className="mt-1 text-xl font-bold text-status-success">{formatRupiah(income)}</p>
+          <p className="text-[13px] text-fg-secondary">Pemasukan bulan ini</p>
+          <p className="mt-1 text-xl font-semibold text-status-success">{formatRupiah(income)}</p>
         </Card>
         <Card variant="default" padding="none" className="p-4">
-          <p className="text-[11px] text-fg-secondary">Expenses this month</p>
-          <p className="mt-1 text-xl font-bold text-status-danger">{formatRupiah(expense)}</p>
+          <p className="text-[13px] text-fg-secondary">Pengeluaran bulan ini</p>
+          <p className="mt-1 text-xl font-semibold text-status-danger">{formatRupiah(expense)}</p>
         </Card>
         <Card variant="default" padding="none" className="p-4">
-          <p className="text-[11px] text-fg-secondary">Net this month</p>
-          <p className="mt-1 text-xl font-bold text-fg-primary">{formatRupiah(income - expense)}</p>
+          <p className="text-[13px] text-fg-secondary">Sisa bulan ini</p>
+          <p className="mt-1 text-xl font-semibold text-fg-primary">
+            {formatRupiah(income - expense)}
+          </p>
         </Card>
       </section>
 
       {formOpen && (
         <Card variant="default" padding="none" className="p-5">
-          <h2 className="mb-4 text-base font-semibold text-fg-primary">
-            {editingId ? "Edit Transaction" : "New Transaction"}
+          <h2 className="mb-4 text-lg font-semibold text-fg-primary">
+            {editingId ? "Ubah transaksi" : "Transaksi baru"}
           </h2>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
               <div>
                 <label className={labelClass} htmlFor="tx-date">
-                  Date
+                  Tanggal
                 </label>
                 <input
                   id="tx-date"
@@ -186,19 +183,19 @@ export default function FinancePage() {
               </div>
               <div>
                 <label className={labelClass} htmlFor="tx-description">
-                  Description
+                  Deskripsi
                 </label>
                 <input
                   id="tx-description"
                   className={inputClass}
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  placeholder="e.g. Freelance project payment"
+                  placeholder="Misalnya pembayaran proyek freelance"
                 />
               </div>
               <div>
                 <label className={labelClass} htmlFor="tx-type">
-                  Type
+                  Jenis
                 </label>
                 <select
                   id="tx-type"
@@ -206,13 +203,13 @@ export default function FinancePage() {
                   value={form.type}
                   onChange={(e) => handleTypeChange(e.target.value as TransactionInput["type"])}
                 >
-                  <option value="pengeluaran">Expense</option>
-                  <option value="pemasukan">Income</option>
+                  <option value="pengeluaran">Pengeluaran</option>
+                  <option value="pemasukan">Pemasukan</option>
                 </select>
               </div>
               <div>
                 <label className={labelClass} htmlFor="tx-amount">
-                  Amount (Rp)
+                  Jumlah (Rp)
                 </label>
                 <input
                   id="tx-amount"
@@ -225,7 +222,7 @@ export default function FinancePage() {
               </div>
               <div>
                 <label className={labelClass} htmlFor="tx-category">
-                  Category
+                  Kategori
                 </label>
                 <select
                   id="tx-category"
@@ -242,7 +239,7 @@ export default function FinancePage() {
               </div>
               <div>
                 <label className={labelClass} htmlFor="tx-project">
-                  Project (optional)
+                  Proyek (opsional)
                 </label>
                 <select
                   id="tx-project"
@@ -250,7 +247,7 @@ export default function FinancePage() {
                   value={form.projectId ?? ""}
                   onChange={(e) => setForm({ ...form, projectId: e.target.value || null })}
                 >
-                  <option value="">No project</option>
+                  <option value="">Tanpa proyek</option>
                   {projects.map((project) => (
                     <option key={project.id} value={project.id}>
                       {project.name}
@@ -261,27 +258,27 @@ export default function FinancePage() {
             </div>
             <div>
               <label className={labelClass} htmlFor="tx-notes">
-                Notes
+                Catatan
               </label>
               <input
                 id="tx-notes"
                 className={inputClass}
                 value={form.notes}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                placeholder="Optional notes"
+                placeholder="Boleh dikosongkan"
               />
             </div>
             {error && (
-              <p role="alert" className="text-xs text-status-danger">
+              <p role="alert" className="text-sm text-status-danger">
                 {error}
               </p>
             )}
             <div className="flex items-center gap-2">
               <Button type="submit" size="sm" loading={saving}>
-                {editingId ? "Save Changes" : "Add Transaction"}
+                {editingId ? "Simpan perubahan" : "Tambah transaksi"}
               </Button>
               <Button type="button" variant="secondary" size="sm" onClick={closeForm}>
-                Cancel
+                Batal
               </Button>
             </div>
           </form>
@@ -294,28 +291,28 @@ export default function FinancePage() {
           padding="none"
           className="py-12 text-center text-sm text-fg-secondary"
         >
-          No transactions yet. Click "New Transaction" to add one.
+          Belum ada transaksi. Tekan "Transaksi baru" untuk menambahkan.
         </Card>
       ) : (
         <Card variant="default" padding="none" className="overflow-hidden">
-          <ul className="divide-y divide-border-default/70">
+          <ul className="divide-y divide-bg-elevated">
             {transactions.map((transaction) => (
               <li
                 key={transaction.id}
-                className="flex flex-wrap items-center gap-3 px-5 py-3 text-xs"
+                className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm"
               >
                 <span className="w-24 shrink-0 text-fg-secondary">
-                  {formatDisplayDate(transaction.date)}
+                  {formatDate(transaction.date)}
                 </span>
                 <div className="min-w-[160px] flex-1">
                   <p className="font-medium text-fg-primary">{transaction.description}</p>
-                  <p className="text-[11px] text-fg-secondary">
+                  <p className="text-[13px] text-fg-secondary">
                     {transaction.category}
-                    {transaction.projectName ? ` · ${transaction.projectName}` : ""}
+                    {transaction.projectName ? `, ${transaction.projectName}` : ""}
                   </p>
                 </div>
                 <Badge variant={transaction.type === "pemasukan" ? "income" : "expense"} size="sm">
-                  {transaction.type === "pemasukan" ? "Income" : "Expense"}
+                  {transaction.type === "pemasukan" ? "Pemasukan" : "Pengeluaran"}
                 </Badge>
                 <span
                   className={`w-32 shrink-0 text-right font-semibold ${
@@ -327,10 +324,10 @@ export default function FinancePage() {
                 </span>
                 <div className="flex shrink-0 items-center gap-1.5">
                   <Button variant="secondary" size="sm" onClick={() => openEdit(transaction)}>
-                    Edit
+                    Ubah
                   </Button>
                   <Button variant="danger" size="sm" onClick={() => handleDelete(transaction)}>
-                    Delete
+                    Hapus
                   </Button>
                 </div>
               </li>

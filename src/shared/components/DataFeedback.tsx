@@ -8,20 +8,17 @@ export function DataFeedback({ hasData }: { hasData: boolean }) {
     return (
       <div
         role="alert"
-        className="rounded-lg border border-status-danger/30 bg-status-danger/10 px-4 py-3 text-sm text-status-danger"
+        className="rounded-2xl bg-bg-surface px-5 py-3 font-medium text-sm text-status-danger"
       >
-        Failed to load data: {error}
+        Data gagal dimuat: {error}
       </div>
     );
   }
 
   if (loading && !hasData) {
     return (
-      <p
-        role="status"
-        className="rounded-lg border border-border-default bg-bg-surface px-4 py-3 text-sm text-fg-secondary"
-      >
-        Loading data...
+      <p role="status" className="rounded-2xl bg-bg-surface px-5 py-3 text-sm text-fg-secondary">
+        Memuat data...
       </p>
     );
   }

@@ -16,13 +16,13 @@ export function AppRoutes() {
   const { pathname } = useLocation();
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-bg-primary">
+    <div className="flex h-screen w-full overflow-hidden app-shell">
       <Sidebar isCollapsed={isCollapsed} onToggle={toggleSidebar} activeRoute={pathname} />
       <main className="flex-1 overflow-y-auto">
         <Suspense
           fallback={
             <div className="flex h-full items-center justify-center text-fg-secondary">
-              Loading...
+              Memuat...
             </div>
           }
         >

@@ -58,7 +58,7 @@ export const useDashboardStore = create<DashboardState>((set) => ({
       });
     } catch (error) {
       set({
-        error: error instanceof Error ? error.message : "Failed to load dashboard data",
+        error: error instanceof Error ? error.message : "Data tidak bisa dibaca",
         loading: false,
       });
     }
