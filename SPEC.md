@@ -1,7 +1,7 @@
 # FlowSpace Desktop - Technical Specification (v1.1)
 
 > Source: PRD.md + CONTEXT.md | Scope: **semua halaman** (Dashboard, Proyek, Keuangan, Tugas, Analitik, Pengaturan)
-> Status: terimplementasi, termasuk desain clean (V06): 47 tes lolos, 9 file. Installer terakhir `FlowSpace_1.1.0` dibuat sebelum V06. Mode web localStorage via `src/api/webDb.ts` + `npm run dev:web`.
+> Status: terimplementasi, termasuk desain clean (V06): 47 tes lolos, 9 file. Installer `FlowSpace_1.1.0` dibuat ulang 2026-12-23 dengan V06. Mode web localStorage via `src/api/webDb.ts` + `npm run dev:web`.
 
 ---
 
@@ -345,7 +345,7 @@ Tidak dites otomatis: komponen presentational murni, CRUD UI end-to-end lengkap 
 | 22 | V02–V04: quick-add ordering, DataFeedback, ToastHost, search global, kalender multi-bulan, notifikasi lonceng | ✅ |
 | 23 | V05: mode web (localStorage) | ✅ |
 | 24 | V06: desain clean di semua halaman, bahasa Indonesia, font Inter dibundel | ✅ |
-| 25 | Build ulang installer dengan desain clean | belum |
+| 25 | Build ulang installer dengan desain clean | ✅ |
 
 ---
 

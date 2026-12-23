@@ -678,7 +678,7 @@
 - [x] Pencarian, notifikasi, Buat baru, dan ciutkan sidebar tetap berfungsi.
 - [x] Lint, typecheck, 47 tes (9 file), dan `vite build` lolos.
 - [x] Tampil benar di jendela Tauri 1280×800 dengan data SQLite.
-- [ ] Installer dibuat ulang.
+- [x] Installer dibuat ulang.
 
 **Bergantung pada:** V02, V03, V04, V05
 **Ukuran:** L

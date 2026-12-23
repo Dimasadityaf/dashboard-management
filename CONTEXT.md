@@ -52,10 +52,10 @@ Halaman: `ProjectsPage`, `FinancePage`, `TasksPage`, `AnalyticsPage`, `SettingsP
 Modul logika: `dashboardMetrics.ts`, `globalSearch.ts`, `notifications.ts`.
 
 ## Status
-Tiket T01–T26 dan V01–V05 selesai; V06 selesai kecuali build ulang installer. Verifikasi terakhir (2026-12-23): lint bersih,
+Semua tiket T01–T26 dan V01–V06 selesai. Verifikasi terakhir (2026-12-23): lint bersih,
 typecheck lolos, 47 tes lolos (9 file), coverage statements 75,45%, build web (`vite build`) berhasil,
 tampilan dibandingkan dengan gambar desain di Chromium 1280×800, dan Dashboard dibuka di jendela Tauri dengan data SQLite.
-Installer MSI & NSIS `FlowSpace_1.1.0` terakhir dibuat 2026-12-20, sebelum desain baru; belum dibuat ulang.
+Installer MSI & NSIS `FlowSpace_1.1.0` dibuat ulang 2026-12-23 dengan desain baru (nomor versi tetap 1.1.0); aplikasi dari MSI sudah dijalankan dan keenam halaman terbuka tanpa error.
 
 ## Belum Ada (Post-MVP)
 - CSV import transaksi

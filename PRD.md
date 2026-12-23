@@ -289,7 +289,7 @@ src/
 - [x] Menyelesaikan, mengurungkan, dan menambah tugas dari Dashboard tersimpan
 - [x] Tidak ada scroll horizontal di lebar 900–2560px
 - [x] 47 tes lolos (9 file); coverage statements 75,45%
-- [ ] Installer desktop dibuat ulang
+- [x] Installer desktop dibuat ulang
 
 ---
 

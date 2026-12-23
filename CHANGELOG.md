@@ -28,7 +28,7 @@ Semua perubahan penting FlowSpace Desktop dicatat di file ini.
 
 ### Verification
 - Lint dan typecheck lolos; 47 tes lolos (9 file); coverage statements 75,45% (branches 63,5%, functions 75,88%, lines 74,54%).
-- Installer desktop belum dibuat ulang untuk perubahan ini.
+- `npm run tauri build` membuat ulang installer MSI & NSIS dengan desain baru; nomor versi masih 1.1.0.
 
 ## [1.1.0] - 2026-12-20
 
