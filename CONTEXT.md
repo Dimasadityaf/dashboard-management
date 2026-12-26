@@ -51,23 +51,26 @@ Logo di dalam aplikasi hitam; ikon taskbar/installer masih huruf F oranye di kot
 - Versi rilis 1.1.0 di `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`
 - Mode web (V05): di browser biasa (`__TAURI_INTERNALS__` tidak ada) `api/db.ts` memakai `api/webDb.ts` (localStorage key `flowspace-web-db-v1`, seed 4/15/36); Tauri tetap SQLite; script `npm run dev:web`
 
+- Cadangan data (V07): file JSON berversi (`app`, `version`, `createdAt`, `data`), diperiksa `parseBackup()`; penggantian isi database lewat perintah Rust `restore_backup` dalam satu transaksi, karena `tauri-plugin-sql` tidak bisa menjamin transaksi antar-panggilan dari JavaScript
+- Dialog file memakai crate `rfd` langsung. `tauri-plugin-dialog` jangan dipasang selama halaman memakai `window.confirm`: plugin itu menggantinya dengan versi async, sehingga konfirmasi hapus selalu dianggap disetujui
+
 ## Komponen dari Desain
 Dashboard: Sidebar (5 menu + Proyek aktif + Pengaturan, collapsible 200px/72px), TopBar, SummaryCard,
 CashflowChart, ProgressCard, UpcomingTasks, OverdueTasks, AddTaskCard, ActiveProjects,
 RecentTransactions, serta Rings dan SectionHeader sebagai bagian yang dipakai ulang.
 Bersama: Button, Card, Badge, DataFeedback, ToastHost, `formStyles.ts`, `uiStyles.ts`.
 Halaman: `ProjectsPage`, `FinancePage`, `TasksPage`, `AnalyticsPage`, `SettingsPage`.
-Modul logika: `dashboardMetrics.ts`, `globalSearch.ts`, `notifications.ts`.
+Modul logika: `dashboardMetrics.ts`, `globalSearch.ts`, `notifications.ts`, `backupFormat.ts`.
 
 ## Status
-Semua tiket T01–T26 dan V01–V06 selesai. Verifikasi terakhir (2026-12-23): lint bersih,
-typecheck lolos, 47 tes lolos (9 file), coverage statements 75,45%, build web (`vite build`) berhasil,
+Tiket T01–T26 dan V01–V07 selesai, kecuali installer baru untuk V07. Verifikasi terakhir (2026-12-26, V07): lint bersih, typecheck lolos,
+64 tes frontend (12 file) dan 5 tes Rust lolos, coverage statements 78,84%; cadangan dan pemulihan diuji di aplikasi desktop dengan database terpisah.
+Verifikasi V06 (2026-12-23): build web (`vite build`) berhasil,
 tampilan dibandingkan dengan gambar desain di Chromium 1280×800, dan Dashboard dibuka di jendela Tauri dengan data SQLite.
-Installer MSI & NSIS `FlowSpace_1.1.0` dibuat ulang 2026-12-23 dengan desain baru (nomor versi tetap 1.1.0); aplikasi dari MSI sudah dijalankan dan keenam halaman terbuka tanpa error.
+Installer MSI & NSIS `FlowSpace_1.1.0` dibuat ulang 2026-12-23 dengan desain baru (nomor versi tetap 1.1.0); aplikasi dari MSI sudah dijalankan dan keenam halaman terbuka tanpa error. Installer ini belum memuat V07.
 
 ## Belum Ada (Post-MVP)
 - CSV import transaksi
-- Backup/restore database
 - Kategori custom
 - Sort/filter/pagination daftar transaksi & tugas
 - Drag-drop to-do / Kanban

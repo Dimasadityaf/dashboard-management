@@ -5,6 +5,7 @@ Semua perubahan penting FlowSpace Desktop dicatat di file ini.
 ## [Unreleased]
 
 ### Added
+- Cadangan data di Pengaturan: simpan semua proyek, tugas, dan transaksi ke satu file, pulihkan dari file dengan konfirmasi, dan urungkan. Data yang ada disalin otomatis sebelum diganti (V07).
 - Desain baru "clean" di semua halaman, acuan `design/flowspace-clean.png`: tema terang monokrom, kartu bersudut besar, sidebar mengambang, logo F hitam.
 - Dashboard: kartu Ringkasan, Arus kas, Progres (tiga cincin), Tenggat berikutnya, Perlu dikejar, Proyek berjalan, dan Transaksi terakhir; muat tanpa scroll di 1280×800.
 - Kartu "Tambah tugas" berubah menjadi form singkat (judul, tenggat, prioritas) langsung di Dashboard.
@@ -20,6 +21,7 @@ Semua perubahan penting FlowSpace Desktop dicatat di file ini.
 - Pencarian TopBar menjadi tombol yang membuka panel (shortcut `/` tetap berlaku); menu tertutup saat klik di luar.
 - Profil pindah dari bawah sidebar ke avatar di TopBar; lebar sidebar 280px menjadi 200px (ciut tetap 72px).
 - Persentase anggaran bisa menampilkan nilai di atas 100% saat pengeluaran melebihi pemasukan.
+- Kolom tanggal di semua form dibatasi sampai tahun 9999; sebelumnya tahun sampai enam angka ikut tersimpan.
 - Token warna memakai channel RGB sehingga warna transparan Tailwind (latar badge, ring fokus) benar-benar tampil.
 
 ### Removed
@@ -27,8 +29,9 @@ Semua perubahan penting FlowSpace Desktop dicatat di file ini.
 - File yang tidak dipakai lagi: `UI.jpg` (acuan tema gelap), `public/tauri.svg`, `src/features/dashboard/hooks/`, dan `src/shared/types/`.
 
 ### Verification
-- Lint dan typecheck lolos; 47 tes lolos (9 file); coverage statements 75,45% (branches 63,5%, functions 75,88%, lines 74,54%).
-- `npm run tauri build` membuat ulang installer MSI & NSIS dengan desain baru; nomor versi masih 1.1.0.
+- Lint dan typecheck lolos; 64 tes frontend (12 file) dan 5 tes Rust lolos; coverage statements 78,84% (branches 67,25%, functions 79,13%, lines 78,53%).
+- Cadangan dan pemulihan diuji di aplikasi desktop dengan database terpisah, termasuk file rusak dan kegagalan di tengah pemulihan.
+- `npm run tauri build` membuat ulang installer MSI & NSIS dengan desain baru; nomor versi masih 1.1.0. Installer ini belum memuat cadangan data.
 
 ## [1.1.0] - 2026-12-20
 

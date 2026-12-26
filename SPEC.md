@@ -1,7 +1,7 @@
 # FlowSpace Desktop - Technical Specification (v1.1)
 
 > Source: PRD.md + CONTEXT.md | Scope: **semua halaman** (Dashboard, Proyek, Keuangan, Tugas, Analitik, Pengaturan)
-> Status: terimplementasi, termasuk desain clean (V06): 47 tes lolos, 9 file. Installer `FlowSpace_1.1.0` dibuat ulang 2026-12-23 dengan V06. Mode web localStorage via `src/api/webDb.ts` + `npm run dev:web`.
+> Status: terimplementasi, termasuk desain clean (V06) dan cadangan data (V07): 64 tes lolos, 12 file, dan 5 tes Rust. Installer `FlowSpace_1.1.0` dibuat ulang 2026-12-23 dengan V06, belum memuat V07. Mode web localStorage via `src/api/webDb.ts` + `npm run dev:web`.
 
 ---
 
@@ -44,7 +44,10 @@ src/
 │   ├── finance/FinancePage.tsx
 │   ├── tasks/TasksPage.tsx
 │   ├── analytics/AnalyticsPage.tsx
-│   └── settings/SettingsPage.tsx
+│   └── settings/
+│       ├── SettingsPage.tsx
+│       ├── BackupCard.tsx (+ test)      # Cadangan data: buat, pulihkan, urungkan
+│       └── backupFormat.ts (+ test)     # serializeBackup, parseBackup
 ├── shared/
 │   ├── components/
 │   │   ├── Button.tsx
@@ -73,12 +76,14 @@ src/
 │       └── transactions.ts      # transactionQueries
 └── api/
     ├── db.ts                    # wrapper tauri-plugin-sql (baca + CRUD), memilih SQLite atau webDb
-    └── webDb.ts (+ test)        # adapter localStorage untuk mode web
+    ├── webDb.ts (+ test)        # adapter localStorage untuk mode web
+    └── backup.ts (+ test)       # saveBackup, openBackup, restoreBackup (Tauri atau browser)
+src-tauri/src/backup.rs          # perintah save_backup, open_backup, restore_backup (+ test)
 ```
 
 **Catatan:**
 - `PlaceholderPage.tsx` dan `dashboardData.ts` (mock) sudah dihapus.
-- `api/db.ts` memakai `tauri-plugin-sql` langsung, bukan `invoke`.
+- `api/db.ts` memakai `tauri-plugin-sql` langsung, bukan `invoke`; `api/backup.ts` memakai `invoke` ke `backup.rs`.
 - Form memakai controlled React state + validasi manual (tidak ada React Hook Form/Zod).
 - Ikon: sumber `assets/icon.svg` → `assets/icon.png` → `npx tauri icon` ke `src-tauri/icons/`; metadata `src-tauri/Cargo.toml`: package `flowspace` 1.1.0, description & authors FlowSpace.
 - `routes.tsx` merender `Sidebar` + `Suspense` route lazy + `ToastHost` global.
@@ -257,9 +262,10 @@ ORDER BY CASE p.status WHEN 'aktif' THEN 0 ELSE 1 END, p.deadline ASC;
 Recursive CTE identik dengan desain awal: 6 bulan (`-5 months` s/d bulan berjalan), `income`/`expense` per bulan. Label `CashflowPoint.label` diisi `getMonthLabel()`; chart memakai `getMonthShort()` lewat `buildDashboardView`. Keduanya locale `id`.
 
 ### 4.4 Query CRUD
-- `projects.ts`: `getAll`, `getMetrics`, `getProjectsSummary`, `insert`, `update`, `deleteTasks` (`UPDATE tasks SET project_id = NULL WHERE project_id = $1`), `deleteTransactions` (idem), `delete`.
-- `tasks.ts`: `getAll` (JOIN projects, urut belum selesai → deadline → created_at), `getOpenCount`, `insert`, `update`, `delete`.
-- `transactions.ts`: `getCashflowData`, `getAll` (JOIN projects, urut tanggal terbaru), `insert`, `update`, `delete`.
+- `projects.ts`: `getAll`, `getMetrics`, `getProjectsSummary`, `insert`, `update`, `deleteTasks` (`UPDATE tasks SET project_id = NULL WHERE project_id = $1`), `deleteTransactions` (idem), `delete`, `exportAll`.
+- `tasks.ts`: `getAll` (JOIN projects, urut belum selesai → deadline → created_at), `getOpenCount`, `insert`, `update`, `delete`, `exportAll`.
+- `transactions.ts`: `getCashflowData`, `getAll` (JOIN projects, urut tanggal terbaru), `insert`, `update`, `delete`, `exportAll`.
+- `exportAll` membaca semua kolom dengan nama camelCase untuk file cadangan. Penulisan kembali ada di `src-tauri/src/backup.rs` (placeholder `?`).
 - Semua parameter memakai placeholder `$1..$n`.
 
 ---
@@ -277,6 +283,8 @@ SQLite ──▶ api/db.ts ──▶ dashboardStore (Zustand) ──▶ buildDas
 3. **fetchAll()** memanggil 5 query paralel: `getMetrics`, `getProjectsSummary`, `getCashflowData`, `getTasks`, `getTransactions`; error disimpan di `error`.
 4. **Dashboard/Analytics** memanggil `buildDashboardView(...)`; halaman CRUD memakai data store langsung + fungsi `create*/update*/delete*` di `api/db.ts`, lalu `fetchAll()`.
 5. **Settings/TopBar/Sidebar** memakai `useUIStore` (persist `flowspace-ui`).
+6. **Cadangan**: `saveBackup()` membaca semua baris (`exportAll` di tiap query builder), memastikan hasilnya bisa dibaca `parseBackup()`, lalu `save_backup` membuka dialog dan menulis file (file sementara + ganti nama).
+7. **Pemulihan**: `open_backup` → `parseBackup()` → konfirmasi → `restore_backup` menulis salinan data sekarang ke `cadangan/` di folder data, lalu mengganti isi tiga tabel dalam satu transaksi → `fetchAll()`. Di mode web, salinan ditulis ke key `flowspace-web-db-v1-sebelum-pulihkan` sebelum data diganti, lalu juga diunduh.
 
 ---
 
@@ -305,7 +313,9 @@ SQLite ──▶ api/db.ts ──▶ dashboardStore (Zustand) ──▶ buildDas
 | `@testing-library/jest-dom` (dev) | 8.0.0 |
 | `jsdom` (dev) | 31.3.0 |
 
-**Tidak dipasang** (tidak dipakai): `react-hook-form`, `zod`, `@hookform/resolvers`, `plugin-dialog`, `plugin-fs`, `plugin-opener`.
+**Tidak dipasang** (tidak dipakai): `react-hook-form`, `zod`, `@hookform/resolvers`, `plugin-dialog` (mengganti `window.confirm`, lihat `CONTEXT.md`), `plugin-fs`, `plugin-opener`.
+
+Crate Rust di luar scaffold: `tauri-plugin-sql` 2, `sqlx` 0.9.1 (versi yang sama dengan plugin SQL, untuk transaksi pemulihan), `rfd` 0.18 (dialog file).
 
 ---
 
@@ -313,18 +323,22 @@ SQLite ──▶ api/db.ts ──▶ dashboardStore (Zustand) ──▶ buildDas
 
 Target: **>50% coverage** untuk store dan utils.
 
-File tes (47 tes, 9 file):
+File tes (64 tes, 12 file):
 - `src/features/dashboard/store/dashboardStore.test.ts` — `fetchAll()` memanggil 5 query & mengisi state, `reset()`, error handling.
 - `src/features/dashboard/dashboardMetrics.test.ts` — `buildDashboardView()` (ringkasan, progres, sisa uang, tenggat berikutnya, terlambat, proyek, transaksi, anggaran terlampaui, data kosong).
 - `src/features/dashboard/globalSearch.test.ts` — `searchEverything()` query kosong, pencocokan proyek/transaksi/tugas, limit hasil.
 - `src/features/dashboard/notifications.test.ts` — `buildNotifications()` tenggat dekat/terlambat, urutan, abaikan tugas selesai/jauh, pengeluaran melebihi pemasukan.
 - `src/features/dashboard/components/CashflowChart.test.ts` — `gridTicks()` memilih garis bantu bulat.
 - `src/api/webDb.test.ts` — adapter localStorage: seed, CRUD, reset.
+- `src/features/settings/backupFormat.test.ts` — bolak-balik simpan/baca, file rusak atau asing, baris tidak sah, tahun salah ketik, tautan proyek yang hilang.
+- `src/api/backup.test.ts` — mode web (unduh, pulihkan, kembali, penyimpanan penuh, unduhan diblokir, huruf rusak) dan pemanggilan perintah desktop.
+- `src/features/settings/BackupCard.test.tsx` — tanggal cadangan, konfirmasi, urungkan, pesan error.
+- `src-tauri/src/backup.rs` (`cargo test --lib`, 5 tes) — penggantian isi database, rollback saat satu baris ditolak, penulisan file, huruf rusak, lokasi salinan.
 - `src/shared/utils/formatRupiah.test.ts` — format Rupiah positif/0/negatif, `formatCompact`.
 - `src/shared/utils/dateHelpers.test.ts` — format tanggal Indonesia, input tidak sah, sapaan per jam.
 - `src/app/App.test.tsx` — render Dashboard dengan data, selesaikan tugas + urungkan, selesaikan tugas terlambat, tambah tugas (berhasil & gagal), render Proyek/Keuangan/Tugas, navigasi sidebar + ciut, pencarian + klik hasil, shortcut `/` & Esc, notifikasi + navigasi, error state, loading state, toast simpan proyek.
 
-Coverage terakhir: statements **75,45%** (branches 63,5%, functions 75,88%, lines 74,54%).
+Coverage terakhir: statements **78,84%** (branches 67,25%, functions 79,13%, lines 78,53%).
 Tidak dites otomatis: komponen presentational murni, CRUD UI end-to-end lengkap (diuji manual di aplikasi release), migrasi (diverifikasi manual dengan DB baru).
 
 ---
@@ -346,6 +360,7 @@ Tidak dites otomatis: komponen presentational murni, CRUD UI end-to-end lengkap 
 | 23 | V05: mode web (localStorage) | ✅ |
 | 24 | V06: desain clean di semua halaman, bahasa Indonesia, font Inter dibundel | ✅ |
 | 25 | Build ulang installer dengan desain clean | ✅ |
+| 26 | V07: cadangan dan pemulihan data | ✅ |
 
 ---
 
@@ -357,7 +372,7 @@ Tidak dites otomatis: komponen presentational murni, CRUD UI end-to-end lengkap 
 | 2 | Sidebar state & profil | `useUIStore` + `persist` (key `flowspace-ui`) |
 | 3 | Seed data | Runs **once** via `003_seed.sql` |
 | 4 | Query layer | `api/db.ts` + query builder per tabel (tanpa SQL inline di komponen) |
-| 5 | Tauri SQL | `tauri-plugin-sql` langsung (tanpa `invoke`) |
+| 5 | Tauri SQL | `tauri-plugin-sql` langsung; `invoke` hanya untuk cadangan data |
 | 6 | Currency | INTEGER Rupiah, tampil via `formatRupiah()` |
 | 7 | Theme | Terang saja, acuan `design/flowspace-clean.png`, token channel RGB di `src/index.css`, label Indonesia |
 | 8 | Dashboard data | `dashboardStore` + `buildDashboardView()` view model |

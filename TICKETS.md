@@ -685,6 +685,30 @@
 
 ---
 
+## V07 — Cadangan dan pemulihan data
+
+**Tujuan:** Data tidak hilang bila laptop rusak atau file database terhapus.
+
+**Langkah kerja:**
+1. Tentukan format file JSON berversi dan pemeriksaannya di `src/features/settings/backupFormat.ts`.
+2. Tambah `src/api/backup.ts` (desktop dan mode web) serta query `exportAll` di tiap query builder.
+3. Tambah perintah Rust di `src-tauri/src/backup.rs`: dialog simpan/buka dan penggantian isi database dalam satu transaksi.
+4. Tambah kartu "Cadangan data" di Pengaturan.
+
+**Acceptance criteria:**
+- [x] Data setelah dipulihkan sama persis dengan saat dicadangkan (diuji di aplikasi desktop dengan database terpisah).
+- [x] Data yang ada disalin sebelum diganti; bila salinan gagal ditulis, database tidak disentuh.
+- [x] Bila satu baris ditolak SQLite, data lama tetap utuh.
+- [x] File rusak ditolak dengan penjelasan, dan pemulihan bisa diurungkan.
+- [x] Konfirmasi hapus di Proyek, Keuangan, dan Tugas tidak berubah.
+- [x] Lint, typecheck, 64 tes frontend (12 file), dan 5 tes Rust lolos.
+- [ ] Installer dibuat ulang.
+
+**Bergantung pada:** V06
+**Ukuran:** M
+
+---
+
 ## Ringkasan Tiket
 
 | ID | Judul | Ukuran | Bergantung pada |
@@ -722,3 +746,4 @@
 | V04 | Kalender multi-bulan & notifikasi | M | V02 |
 | V05 | Mode web di browser (localStorage + seed) | M | tidak ada |
 | V06 | Desain clean di semua halaman | L | V02, V03, V04, V05 |
+| V07 | Cadangan dan pemulihan data | M | V06 |

@@ -16,7 +16,7 @@ import {
   selectClass,
 } from "@/shared/components/formStyles";
 import { PROJECT_COLORS } from "@/shared/constants/colors";
-import { formatDate } from "@/shared/utils/dateHelpers";
+import { formatDate, MAX_DATE } from "@/shared/utils/dateHelpers";
 import { formatRupiah } from "@/shared/utils/formatRupiah";
 
 const STATUS_LABEL: Record<ProjectWithStats["status"], string> = {
@@ -185,6 +185,7 @@ export default function ProjectsPage() {
                 <input
                   id="project-start"
                   type="date"
+                  max={MAX_DATE}
                   className={inputClass}
                   value={form.startDate}
                   onChange={(e) => setForm({ ...form, startDate: e.target.value })}
@@ -197,6 +198,7 @@ export default function ProjectsPage() {
                 <input
                   id="project-deadline"
                   type="date"
+                  max={MAX_DATE}
                   className={inputClass}
                   value={form.deadline}
                   onChange={(e) => setForm({ ...form, deadline: e.target.value })}

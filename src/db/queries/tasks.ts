@@ -33,4 +33,10 @@ export const taskQueries = {
   `,
 
   delete: "DELETE FROM tasks WHERE id = $1",
+
+  exportAll: `
+    SELECT id, title, description, status, priority, deadline, project_id AS projectId,
+           created_at AS createdAt, updated_at AS updatedAt
+    FROM tasks
+  `,
 };

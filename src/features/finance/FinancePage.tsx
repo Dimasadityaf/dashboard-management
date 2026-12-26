@@ -16,7 +16,7 @@ import {
   selectClass,
 } from "@/shared/components/formStyles";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/shared/constants/categories";
-import { formatDate } from "@/shared/utils/dateHelpers";
+import { formatDate, MAX_DATE } from "@/shared/utils/dateHelpers";
 import { formatRupiah } from "@/shared/utils/formatRupiah";
 
 function emptyForm(): TransactionInput {
@@ -176,6 +176,7 @@ export default function FinancePage() {
                 <input
                   id="tx-date"
                   type="date"
+                  max={MAX_DATE}
                   className={inputClass}
                   value={form.date}
                   onChange={(e) => setForm({ ...form, date: e.target.value })}

@@ -1,3 +1,5 @@
+mod backup;
+
 use tauri_plugin_sql::{Migration, MigrationKind};
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
@@ -32,10 +34,15 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(
             tauri_plugin_sql::Builder::default()
-                .add_migrations("sqlite:flowspace.db", migrations)
+                .add_migrations(backup::DB_URL, migrations)
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![greet])
+        .invoke_handler(tauri::generate_handler![
+            greet,
+            backup::save_backup,
+            backup::open_backup,
+            backup::restore_backup
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

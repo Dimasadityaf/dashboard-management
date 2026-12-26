@@ -24,12 +24,11 @@
 | **Keuangan** | `/finance` | Ringkasan bulan berjalan + list transaksi + Create / Edit / Delete | ✅ |
 | **Tugas** | `/todos` | List tugas + toggle selesai + Create / Edit / Delete | ✅ |
 | **Analitik** | `/analytics` | Total 6 bulan, task completion, grafik cashflow, pengeluaran per kategori, progress proyek | ✅ |
-| **Pengaturan** | `/settings` | Profil (nama, label paket) + info data lokal | ✅ |
+| **Pengaturan** | `/settings` | Profil (nama, label paket), cadangan data, info data lokal | ✅ |
 
 ### Belum Ada (Post-MVP)
 
 - CSV import transaksi
-- Backup/restore database
 - Kategori custom
 - Sort/filter/pagination daftar transaksi atau tugas
 - Drag-drop urutan tugas / Kanban
@@ -69,7 +68,7 @@
 - **Keuangan**: 3 kartu ringkasan (Pemasukan, Pengeluaran, Sisa bulan ini); form transaksi (tanggal, deskripsi, jenis, jumlah, kategori sesuai jenis, proyek opsional, catatan); daftar dengan badge Pemasukan/Pengeluaran, ubah/hapus.
 - **Tugas**: form (judul, proyek opsional/Pribadi, status Belum mulai/Dikerjakan/Selesai, prioritas Rendah/Sedang/Tinggi, tenggat opsional, deskripsi); daftar dengan checkbox, status, badge prioritas, ubah/hapus.
 - **Analitik**: Pemasukan/Pengeluaran/Sisa 6 bulan + Tugas selesai; Arus kas; Transaksi terakhir; Pengeluaran per kategori (bulan berjalan); Progres proyek.
-- **Pengaturan**: form profil (Nama tampilan, Label paket), tersimpan permanen via `uiStore` persist; Tentang dan data lokal (nama app, penyimpanan, jumlah proyek/tugas/transaksi).
+- **Pengaturan**: form profil (Nama tampilan, Label paket), tersimpan permanen via `uiStore` persist; Cadangan data (Buat cadangan, Pulihkan dari file, tanggal cadangan terakhir); Tentang dan data lokal (nama app, penyimpanan, jumlah proyek/tugas/transaksi).
 - **Feedback & state**: setiap halaman menampilkan `Memuat data...` saat pengambilan awal dan `Data gagal dimuat: ...` bila query gagal; simpan/hapus menampilkan toast (3 detik, atau 7 detik bila ada tombol aksi).
 - **Ikon & identitas**: ikon aplikasi (taskbar/installer) masih versi v1.1, kotak gelap + huruf F oranye di `src-tauri/icons/`; logo di dalam aplikasi berwarna hitam.
 
@@ -196,6 +195,11 @@ CREATE TABLE transactions (
 ### F6: Pengaturan
 - Profil (nama tampilan, label paket) disimpan di key `localStorage` `flowspace-ui`; langsung memperbarui sapaan dan avatar Dashboard.
 - Info lokal: versi app, storage SQLite, jumlah baris data aktual.
+- **Cadangan data** (V07):
+  - "Buat cadangan" menyimpan semua proyek, tugas, dan transaksi ke satu file JSON di lokasi pilihan pengguna, lalu mencatat tanggal cadangan terakhir. Profil tidak ikut.
+  - "Pulihkan dari file" memeriksa file sampai ke tiap baris, menampilkan jumlah isi cadangan dan data sekarang, lalu mengganti semua data setelah dikonfirmasi.
+  - Data yang ada selalu disalin dulu; bila salinan atau pemulihan gagal, data tidak berubah. Pemulihan bisa diurungkan selama halaman belum ditinggalkan.
+  - File dengan huruf rusak, jumlah tidak bulat, jumlah transaksi di bawah 1, atau anggaran minus ditolak. Tahun salah ketik yang sudah tersimpan tetap bisa dicadangkan; kolom tanggal kini dibatasi empat angka tahun.
 
 ---
 
@@ -211,8 +215,10 @@ src/
 │   ├── providers.tsx        # fetchAll() saat mount
 │   └── App.test.tsx
 ├── api/
-│   └── db.ts                # getMetrics, getProjectsSummary, getCashflowData,
-│                            # getTasks, getTransactions, create/update/delete*
+│   ├── db.ts                # getMetrics, getProjectsSummary, getCashflowData,
+│   │                        # getTasks, getTransactions, create/update/delete*
+│   ├── webDb.ts             # mode web: localStorage (+ test)
+│   └── backup.ts            # saveBackup, openBackup, restoreBackup (+ test)
 ├── db/
 │   ├── connection.ts        # Database.load('sqlite:flowspace.db') (cache)
 │   ├── migrations/          # 001_init.sql, 002_add_indexes.sql, 003_seed.sql
@@ -231,7 +237,7 @@ src/
 │   ├── finance/FinancePage.tsx
 │   ├── tasks/TasksPage.tsx
 │   ├── analytics/AnalyticsPage.tsx
-│   └── settings/SettingsPage.tsx
+│   └── settings/            # SettingsPage.tsx, BackupCard.tsx, backupFormat.ts (+ tests)
 └── shared/
     ├── components/          # Button, Card, Badge, DataFeedback, ToastHost, formStyles, uiStyles
     ├── utils/               # formatRupiah.ts, dateHelpers.ts (+ tests)
@@ -240,9 +246,9 @@ src/
 
 ### State Management (Zustand)
 - `dashboardStore`: `metrics`, `projectsSummary`, `cashflowData`, `tasks`, `transactions`, `loading`, `error`, `fetchAll()`, `reset()`. Tidak dipersist.
-- `uiStore` (persist `flowspace-ui`): `isCollapsed`, `profileName`, `profilePlan`, `toggleSidebar`, `setSidebarCollapsed`, `setProfile`, `toast`, `showToast`, `dismissToast`. Hanya preferensi UI yang dipersist (toast tidak).
+- `uiStore` (persist `flowspace-ui`): `isCollapsed`, `profileName`, `profilePlan`, `lastBackupAt`, `setLastBackupAt`, `toggleSidebar`, `setSidebarCollapsed`, `setProfile`, `toast`, `showToast`, `dismissToast`. Hanya preferensi UI yang dipersist (toast tidak).
 - Notifikasi dihitung di `notifications.ts` (`buildNotifications`), pencarian di `globalSearch.ts` (`searchEverything`).
-- Data diambil lewat `tauri-plugin-sql` langsung di `api/db.ts` (tanpa `invoke` custom).
+- Data diambil lewat `tauri-plugin-sql` langsung di `api/db.ts`. `invoke` custom hanya untuk cadangan data (`api/backup.ts`).
 
 ### Migration Strategy
 - File: `src/db/migrations/001_init.sql`, `002_add_indexes.sql`, `003_seed.sql`.
@@ -291,6 +297,13 @@ src/
 - [x] 47 tes lolos (9 file); coverage statements 75,45%
 - [x] Installer desktop dibuat ulang
 
+### Acceptance Criteria (Cadangan data, belum dirilis)
+- [x] Data setelah dipulihkan sama persis dengan saat dicadangkan, diuji di aplikasi desktop
+- [x] File rusak, bukan cadangan FlowSpace, atau berisi baris tidak sah ditolak dengan penjelasan
+- [x] Kegagalan di tengah pemulihan tidak mengubah data yang ada
+- [x] 64 tes frontend (12 file) dan 5 tes Rust lolos; coverage statements 78,84%
+- [ ] Installer desktop dibuat ulang dengan fitur ini
+
 ---
 
 ## Post-MVP Roadmap
@@ -298,7 +311,7 @@ src/
 | Phase | Features |
 |-------|----------|
 | **v1.1** ✅ | Ikon & metadata, quick-add fix, loading/error/toast, search global, kalender multi-bulan, notifikasi |
-| **v1.2** | CSV import transaksi, sort/filter/pagination, backup/restore database, kategori custom |
+| **v1.2** | Cadangan dan pemulihan data ✅, CSV import transaksi, sort/filter/pagination, kategori custom |
 | **v1.3** | Drag-drop to-do / Kanban, export laporan, CI/CD, tes E2E CRUD, code-sign installer |
 | **v2.0** | Sinkronisasi cloud (opsional), plugin, mobile |
 

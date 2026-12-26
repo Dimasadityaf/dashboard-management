@@ -3,6 +3,7 @@ import { Plus, X } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import type { TaskPriority } from "@/features/dashboard/types";
 import { focusRingClass } from "@/shared/components/uiStyles";
+import { MAX_DATE } from "@/shared/utils/dateHelpers";
 
 interface AddTaskCardProps {
   onAdd: (title: string, priority: TaskPriority, deadline: string | null) => Promise<boolean>;
@@ -90,6 +91,7 @@ export function AddTaskCard({ onAdd, className = "" }: AddTaskCardProps) {
       />
       <input
         type="date"
+        max={MAX_DATE}
         aria-label="Tenggat"
         value={deadline}
         onChange={(event) => setDeadline(event.target.value)}

@@ -54,4 +54,11 @@ export const projectQueries = {
   deleteTasks: "UPDATE tasks SET project_id = NULL WHERE project_id = $1",
   deleteTransactions: "UPDATE transactions SET project_id = NULL WHERE project_id = $1",
   delete: "DELETE FROM projects WHERE id = $1",
+
+  exportAll: `
+    SELECT id, name, description, start_date AS startDate, deadline, status,
+           COALESCE(total_budget, 0) AS totalBudget, COALESCE(color, '') AS color,
+           created_at AS createdAt, updated_at AS updatedAt
+    FROM projects
+  `,
 };

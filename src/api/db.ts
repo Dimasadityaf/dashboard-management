@@ -66,7 +66,7 @@ function newId(): string {
 }
 
 // Tauri injects __TAURI_INTERNALS__ into the webview; a plain browser does not have it.
-function isWebMode(): boolean {
+export function isWebMode(): boolean {
   return typeof window !== "undefined" && !("__TAURI_INTERNALS__" in window);
 }
 

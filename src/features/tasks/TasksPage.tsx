@@ -15,7 +15,7 @@ import {
   selectClass,
 } from "@/shared/components/formStyles";
 import { checkboxClass } from "@/shared/components/uiStyles";
-import { formatDate } from "@/shared/utils/dateHelpers";
+import { formatDate, MAX_DATE } from "@/shared/utils/dateHelpers";
 
 const STATUS_LABEL: Record<TaskWithProject["status"], string> = {
   todo: "Belum mulai",
@@ -230,6 +230,7 @@ export default function TasksPage() {
                 <input
                   id="task-deadline"
                   type="date"
+                  max={MAX_DATE}
                   className={inputClass}
                   value={form.deadline ?? ""}
                   onChange={(e) => setForm({ ...form, deadline: e.target.value || null })}

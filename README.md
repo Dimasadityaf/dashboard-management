@@ -11,7 +11,7 @@ Dashboard pribadi offline-first untuk mengelola proyek, keuangan, dan to-do dala
 | **Keuangan** | CRUD transaksi pemasukan/pengeluaran (tanggal, deskripsi, jumlah, kategori, catatan, proyek opsional), ringkasan bulan berjalan. |
 | **Tugas** | CRUD tugas (judul, proyek, status, prioritas, deadline, deskripsi), toggle selesai. |
 | **Analitik** | Total 6 bulan (pemasukan, pengeluaran, sisa), persentase tugas selesai, grafik arus kas, transaksi terakhir, pengeluaran per kategori bulan berjalan, progres proyek. |
-| **Pengaturan** | Profil (nama & label paket, tersimpan di localStorage), info data lokal dan jumlah baris database. |
+| **Pengaturan** | Profil (nama & label paket, tersimpan di localStorage), cadangan data ke file dan pemulihannya, info data lokal dan jumlah baris database. |
 
 Label UI memakai bahasa Indonesia dan tema terang monokrom mengikuti `design/flowspace-clean.png` (sumber `design/flowspace-clean.figcraft`). Format uang `Rp 1.250.000`, bentuk ringkas `4,7 jt`.
 
@@ -19,7 +19,7 @@ Label UI memakai bahasa Indonesia dan tema terang monokrom mengikuti `design/flo
 
 **v1.1:** ikon & metadata FlowSpace, quick-add langsung tampil di To-Do, loading/error state + toast di semua halaman, search global TopBar (shortcut `/`, Esc), dan dropdown notifikasi (tenggat ≤ 7 hari / terlambat + pengeluaran melebihi pemasukan).
 
-**Belum dirilis:** desain baru di semua halaman (lihat `CHANGELOG.md`). Kalender bulanan dari v1.1 diganti daftar Tenggat berikutnya dan Perlu dikejar.
+**Belum dirilis:** desain baru di semua halaman dan cadangan data (lihat `CHANGELOG.md`). Kalender bulanan dari v1.1 diganti daftar Tenggat berikutnya dan Perlu dikejar.
 
 ## Tech Stack
 
@@ -52,8 +52,8 @@ npm run dev:web        # buka mode web di browser (localStorage + seed contoh)
 ```bash
 npm run lint           # Biome check
 npx tsc --noEmit       # typecheck
-npm test               # 47 tes (9 file)
-npm run coverage       # coverage Vitest (statements 75,45%)
+npm test               # 64 tes (12 file)
+npm run coverage       # coverage Vitest (statements 78,84%)
 ```
 
 ## Build Installer Windows
@@ -73,6 +73,12 @@ Hasil:
 - Migrasi otomatis saat app start: `src/db/migrations/001_init.sql`, `002_add_indexes.sql`, `003_seed.sql` (seed hanya jalan sekali).
 - Seed: 4 proyek, 15 tugas, 36 transaksi (6 bulan, tanggal relatif terhadap bulan berjalan).
 
+## Cadangan Data
+
+Pengaturan → Cadangan data menyimpan semua proyek, tugas, dan transaksi ke satu file JSON (`flowspace-2026-12-26.json`). Profil tidak ikut. Simpan filenya di luar laptop.
+
+"Pulihkan dari file" mengganti semua data dengan isi cadangan. Data yang ada disalin dulu ke `%APPDATA%\com.flowspace.desktop\cadangan\`; salinan ini tidak dihapus otomatis dan bisa dipulihkan dengan cara yang sama. Di mode web, salinannya diunduh dan juga disimpan di browser (key `flowspace-web-db-v1-sebelum-pulihkan`); browser tidak memberi tahu bila unduhan dibatalkan, jadi periksa filenya.
+
 ## Struktur Singkat
 
 ```
@@ -80,6 +86,7 @@ src/
 ├── app/            # App, routes, providers
 ├── api/db.ts       # wrapper SQL (select + CRUD), dispatch Tauri vs web
 ├── api/webDb.ts    # adapter mode web (localStorage + seed)
+├── api/backup.ts   # simpan, buka, dan pulihkan cadangan
 ├── db/             # koneksi, migrasi SQL, query builder
 ├── features/
 │   ├── dashboard/  # komponen, store, dashboardMetrics (view model), types
@@ -87,7 +94,7 @@ src/
 │   ├── finance/    # FinancePage
 │   ├── tasks/      # TasksPage
 │   ├── analytics/  # AnalyticsPage
-│   └── settings/   # SettingsPage
+│   └── settings/   # SettingsPage, BackupCard, backupFormat
 └── shared/         # komponen dasar (Button, Card, Badge, formStyles, uiStyles), utils, constants
 ```
 

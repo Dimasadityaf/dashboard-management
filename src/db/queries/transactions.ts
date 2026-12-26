@@ -47,4 +47,10 @@ export const transactionQueries = {
   `,
 
   delete: "DELETE FROM transactions WHERE id = $1",
+
+  exportAll: `
+    SELECT id, date, description, amount, type, category, notes, project_id AS projectId,
+           created_at AS createdAt
+    FROM transactions
+  `,
 };

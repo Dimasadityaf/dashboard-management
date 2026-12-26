@@ -5,6 +5,7 @@ import { Button } from "@/shared/components/Button";
 import { Card } from "@/shared/components/Card";
 import { DataFeedback } from "@/shared/components/DataFeedback";
 import { inputClass, labelClass, pageContainerClass } from "@/shared/components/formStyles";
+import { BackupCard } from "./BackupCard";
 
 export default function SettingsPage() {
   const profileName = useUIStore((state) => state.profileName);
@@ -32,7 +33,7 @@ export default function SettingsPage() {
       <header>
         <h1 className="text-[28px] font-semibold leading-[34px] text-fg-primary">Pengaturan</h1>
         <p className="text-sm leading-5 text-fg-secondary">
-          Atur profil dan lihat ringkasan data lokal.
+          Atur profil, cadangkan data, dan lihat ringkasan data lokal.
         </p>
       </header>
 
@@ -103,6 +104,8 @@ export default function SettingsPage() {
             Semua data tersimpan di perangkat ini, tanpa login dan tanpa sinkronisasi cloud.
           </p>
         </Card>
+
+        <BackupCard />
       </div>
     </div>
   );

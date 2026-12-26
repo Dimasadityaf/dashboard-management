@@ -10,6 +10,9 @@ function monthShort(date: Date): string {
   return format(date, "MMM", { locale: id }).replace("Agt", "Agu");
 }
 
+/** Batas `max` kolom tanggal; tanpa ini browser menerima tahun sampai enam angka. */
+export const MAX_DATE = "9999-12-31";
+
 /** "18 Des 2026"; teks asli dikembalikan bila bukan tanggal yang sah. */
 export function formatDate(date: string | Date): string {
   const value = toDate(date);

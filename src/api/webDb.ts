@@ -11,53 +11,17 @@ import type {
   TransactionInput,
   TransactionWithProject,
 } from "../features/dashboard/types";
+import type {
+  BackupProject as ProjectRow,
+  BackupTask as TaskRow,
+  BackupTransaction as TransactionRow,
+  BackupData as WebData,
+} from "../features/settings/backupFormat";
 import { getMonthLabel } from "../shared/utils/dateHelpers";
 
 // Browser-only data layer: same API as db.ts, persisted to localStorage instead of SQLite.
 const STORAGE_KEY = "flowspace-web-db-v1";
-
-interface ProjectRow {
-  id: string;
-  name: string;
-  description: string | null;
-  startDate: string;
-  deadline: string;
-  status: ProjectWithStats["status"];
-  totalBudget: number;
-  color: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-interface TaskRow {
-  id: string;
-  title: string;
-  description: string | null;
-  status: TaskStatus;
-  priority: TaskPriority;
-  deadline: string | null;
-  projectId: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-interface TransactionRow {
-  id: string;
-  date: string;
-  description: string;
-  amount: number;
-  type: TransactionWithProject["type"];
-  category: string;
-  notes: string | null;
-  projectId: string | null;
-  createdAt: string;
-}
-
-interface WebData {
-  projects: ProjectRow[];
-  tasks: TaskRow[];
-  transactions: TransactionRow[];
-}
+const PREVIOUS_KEY = `${STORAGE_KEY}-sebelum-pulihkan`;
 
 function newId(): string {
   return crypto.randomUUID();
@@ -307,6 +271,23 @@ function readStorage(): WebData {
   const seeded = seedData();
   writeStorage(seeded);
   return seeded;
+}
+
+export async function exportData(): Promise<WebData> {
+  return readStorage();
+}
+
+/**
+ * Mengganti semua data. Data sekarang disalin dulu di browser ini; bila salinannya gagal ditulis,
+ * tidak ada yang diganti. `setItem` menulis semuanya atau gagal tanpa mengubah isi lama.
+ */
+export async function replaceData(data: WebData): Promise<void> {
+  localStorage.setItem(PREVIOUS_KEY, JSON.stringify(readStorage()));
+  writeStorage({
+    projects: data.projects,
+    tasks: data.tasks,
+    transactions: data.transactions,
+  });
 }
 
 export function resetWebDb(): void {

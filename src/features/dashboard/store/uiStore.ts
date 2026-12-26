@@ -22,6 +22,8 @@ interface UIState {
   profileName: string;
   profilePlan: string;
   setProfile: (name: string, plan: string) => void;
+  lastBackupAt: string | null;
+  setLastBackupAt: (date: string) => void;
   toast: ToastMessage | null;
   showToast: (message: string, tone?: ToastTone, action?: ToastAction) => void;
   dismissToast: () => void;
@@ -38,6 +40,8 @@ export const useUIStore = create<UIState>()(
       profileName: "Alex Rivera",
       profilePlan: "Pro Member",
       setProfile: (name: string, plan: string) => set({ profileName: name, profilePlan: plan }),
+      lastBackupAt: null,
+      setLastBackupAt: (date: string) => set({ lastBackupAt: date }),
       toast: null,
       showToast: (message, tone = "success", action) => {
         const id = Date.now();
@@ -62,6 +66,7 @@ export const useUIStore = create<UIState>()(
         isCollapsed: state.isCollapsed,
         profileName: state.profileName,
         profilePlan: state.profilePlan,
+        lastBackupAt: state.lastBackupAt,
       }),
     },
   ),
