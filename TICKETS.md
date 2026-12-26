@@ -1,4 +1,4 @@
-# FlowSpace Desktop — Tiket Implementasi MVP v1.0
+# FlowSpace Desktop — Tiket Implementasi v1.0 & v1.1
 
 > Scope: **Semua halaman** — Dashboard, Proyek, Keuangan, Tugas, Analitik, Pengaturan.
 > Tiket T01–T26 dan V01–V05 adalah riwayat: nama komponen, label English, dan acuan `UI.jpg` (sudah dihapus) di dalamnya menggambarkan kondisi saat tiket selesai. Kondisi UI sekarang ada di V06 dan `SPEC.md`.
@@ -713,7 +713,7 @@
 | T21 | Komponen `CashflowChart` | M | T10, T11, T13, T16, T22a |
 | T22b | Finalisasi wiring & layout aplikasi | S | T17–T21 |
 | T23 | Komposisi halaman Dashboard | M | T22b |
-| T24 | Halaman placeholder | S | T13, T17, T22b |
+| T24 | Halaman fungsional (menggantikan placeholder) | S | T13, T17, T22b |
 | T25 | Verifikasi migrasi & seed data | S | T06, T09, T23 |
 | T26 | Verifikasi akhir & build MSI | M | T23, T24, T25 |
 | V01 | Ikon & identitas aplikasi | S | tidak ada |

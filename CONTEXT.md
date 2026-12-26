@@ -5,9 +5,17 @@ Dashboard pribadi untuk mengelola proyek, keuangan, dan to-do dalam satu aplikas
 
 ## Desain
 Acuan visual: `design/flowspace-clean.png` (sumber `design/flowspace-clean.figcraft`): tema terang monokrom, kartu putih dan arang, label UI bahasa Indonesia, font Inter.
-Oranye `#FF4F2A` hanya untuk titik notifikasi; merah bata `#B93210` untuk keterlambatan dan error.
-Token warna aktual ada di `src/index.css` (channel RGB, dipakai lewat `tailwind.config.js`), latar di `src/assets/latar.svg`.
-Acuan lama `UI.jpg` (tema gelap) sudah dihapus; masih ada di riwayat Git.
+Palet aktual ada di `src/index.css` (channel RGB, dipakai lewat `tailwind.config.js`); daftar lengkap token dan pemakaiannya ada di `PRD.md`:
+- Latar `#DEDEE1` dengan gambar `src/assets/latar.svg`, kartu putih `#FFFFFF`, isian dan hover `#EDEDEF`
+- Kartu gelap, tombol utama, dan menu aktif `#242426`; teks utama `#1D1D1F`, teks redup `#56565C`
+- Garis `#C4C4C9` dan `#9C9CA3`
+- Titik notifikasi `#FF4F2A`
+- Merah bata `#B93210`: terlambat, pengeluaran, prioritas tinggi, proyek dihentikan, hapus, error
+- Hijau `#1E6B3A`: nominal pemasukan, prioritas rendah, proyek selesai
+- Cokelat `#7A5200`: prioritas sedang; biru abu `#3D4A5C`: badge proyek aktif dan pemasukan
+
+Di luar token itu ada warna penanda proyek yang dipilih pengguna (`PROJECT_COLORS` di `src/shared/constants/colors.ts`), tampil sebagai titik dan bar progres di halaman Proyek serta bar di Analitik.
+Logo di dalam aplikasi hitam; ikon taskbar/installer masih huruf F oranye di kotak gelap.
 
 ## Tech Stack
 - Tauri 2 (`productName`: FlowSpace, package Cargo: `flowspace`, versi 1.1.0, identifier `com.flowspace.desktop`)
